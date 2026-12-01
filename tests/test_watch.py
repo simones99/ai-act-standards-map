@@ -3,7 +3,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from aasm.watch import append_history, fingerprint, names_work_item, open_issue, run
+from aasm.watch import append_history, fingerprint, names_work_item, open_issue, references_on_page, run
 
 PAGE = (Path(__file__).parent / "fixtures" / "page_a.html").read_text()
 
@@ -133,3 +133,61 @@ def test_names_work_item_needs_the_whole_reference():
     assert names_work_item("<p>prEN 18229-1 Logging</p>", "prEN 18229-1")
     assert names_work_item("<p>EN 18229-1:2027 Logging</p>", "prEN 18229-1")
     assert names_work_item("<p>EN 18286:2026</p>", "EN 18286:2026")
+
+
+def test_references_on_page_lists_each_reference_once_as_written():
+    page = ("<title>CEN</title><script>var x = 'EN 99';</script><p>prEN&nbsp;18229-1 Title Part 1</p>"
+            "<p>Supersedes EN ISO/IEC 22989:2023, see prEN 18229-1 and FprEN 18228</p>")
+    assert references_on_page(page) == ["prEN 18229-1", "EN ISO/IEC 22989:2023", "FprEN 18228"]
+    assert references_on_page(APEX_ERROR) == []
+    assert references_on_page("<p>Seen 1 time, OPEN 24 hours</p>") == []
+
+
+def test_a_page_that_names_another_reference_is_reported_with_the_reference_found(curated_ok, tmp_path):
+    notes = []
+    renumbered = PAGE.replace("prEN 1", "prEN 7-2")
+    res = run(curated_ok, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, 1),
+              get=lambda url, timeout: Resp(renumbered), notify=notes.append)
+    assert res.failed == ["prEN 1"] and res.changed == []
+    assert not (tmp_path / "s.json").exists() or "prEN 1" not in json.loads((tmp_path / "s.json").read_text())
+    title, body = notes[0]
+    assert len(notes) == 1 and "failed" in title.lower()
+    assert "- `prEN 1`: the page names prEN 7-2" in body
+    assert "name another reference" in body and "`wi_ref`" in body
+    assert "could not be fetched" not in body
+
+
+def test_an_unreachable_page_is_not_reported_as_naming_another_reference(curated_ok, tmp_path):
+    notes = []
+    run(curated_ok, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, 1),
+        get=lambda url, timeout: Resp("gone", 404), notify=notes.append)
+    body = notes[0][1]
+    assert "could not be fetched" in body and "HTTP 404" in body and "Check the URLs" in body
+    assert "another reference" not in body
+
+
+def test_an_error_page_served_with_200_is_reported_with_the_unreachable_pages(curated_ok, tmp_path):
+    notes = []
+    run(curated_ok, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, 1),
+        get=lambda url, timeout: Resp(APEX_ERROR), notify=notes.append)
+    body = notes[0][1]
+    assert "could not be fetched" in body and "does not name prEN 1 or any other reference" in body
+    assert "name another reference" not in body
+
+
+def test_one_issue_keeps_the_two_kinds_of_failure_apart(curated_copy, tmp_path):
+    p = curated_copy / "standards.csv"
+    p.write_text(p.read_text() + "prEN 2,Other,D01,20,2026-01-01,,false,,https://standards.cencenelec.eu/x/2,2026-10-01,\n")
+    notes = []
+
+    def get(url, timeout):
+        return Resp("gone", 404) if url.endswith("/2") else Resp(PAGE.replace("prEN 1", "prEN 7-2"))
+
+    res = run(curated_copy, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, 1),
+              get=get, notify=notes.append)
+    assert res.failed == ["prEN 1", "prEN 2"]
+    title, body = notes[0]
+    assert len(notes) == 1 and "2 page(s) failed" in title
+    fetched, renamed = body.split("name another reference")[0], body.split("name another reference")[1]
+    assert "`prEN 2`: HTTP 404" in fetched and "`prEN 1`" not in fetched
+    assert "`prEN 1`: the page names prEN 7-2" in renamed and "`prEN 2`" not in renamed

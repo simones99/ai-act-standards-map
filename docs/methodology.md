@@ -64,7 +64,7 @@ The references prEN 18229-1, -2 and -3 now name other work items than before: a 
 
 ## Weekly watch
 
-`watch-standards` fetches the public page behind each work item, strips scripts, styles and tags, normalises whitespace and hashes the visible text. A different hash opens a GitHub issue; a person reads the page and updates `standards.csv`. The script never edits curated data. `standards_history.csv` records each stage change with the date it was observed.
+`watch-standards` fetches the public page behind each work item, strips scripts, styles and tags, normalises whitespace and hashes the visible text. A different hash opens a GitHub issue; a person reads the page and updates `standards.csv`. The script never edits curated data. `standards_history.csv` records each stage change with the date it was observed. When pages fail, the one issue it opens keeps two cases apart. A page that could not be read (network error, HTTP error, another host, or an error page that names no reference) is listed with the reason: check its URL. A page that was read but names another reference is listed with the references found on it: the work item may have been renumbered, and `wi_ref` is what needs checking.
 
 ## Limits
 
