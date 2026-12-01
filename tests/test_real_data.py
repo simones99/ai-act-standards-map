@@ -65,7 +65,7 @@ def test_en_18286_is_recorded_as_cited():
 
 def test_the_one_work_item_linked_by_judgement_is_recorded_as_such():
     judged = [s["wi_ref"] for s in load_table(REAL, "standards") if s["link_basis"] == "judged"]
-    assert judged == ["prEN 18283"]
+    assert judged == ["prEN 18229-2"]  # managing bias; prEN 18283 until CEN renumbered it in November 2026
 
 
 def test_the_one_deliverable_linked_to_a_requirement_by_judgement_is_recorded_as_such():
