@@ -23,12 +23,31 @@ _SCRIPT_STYLE = re.compile(r"<(script|style)\b.*?</\1>", re.S | re.I)
 _TAGS = re.compile(r"<[^>]+>")
 _WS = re.compile(r"\s+")
 _DRAFT_PREFIX = re.compile(r"^f?pr", re.I)
+# a standard reference as CEN writes it: "prEN 18229-1", "FprEN 18228", "EN 18286:2026", "EN ISO/IEC 22989:2023"
+_REFERENCE = re.compile(r"(?<![\w-])(?:F?pr)?EN(?: ISO(?:/IEC)?| IEC)? \d+(?:-\d+)*(?::\d{4})?(?![\w-])")
+
+
+class NamesAnotherReference(Exception):
+    """The page was fetched, but it shows other references than the work item's."""
+
+    def __init__(self, found: list[str]):
+        super().__init__(f"the page names {', '.join(found)}")
+        self.found = found
+
+
+def _text(page: str) -> str:
+    text = _SCRIPT_STYLE.sub(" ", page)
+    text = html.unescape(_TAGS.sub(" ", text))
+    return _WS.sub(" ", text).strip()
 
 
 def visible_text(page: str) -> str:
-    text = _SCRIPT_STYLE.sub(" ", page)
-    text = html.unescape(_TAGS.sub(" ", text))
-    return _WS.sub(" ", text).strip().lower()
+    return _text(page).lower()
+
+
+def references_on_page(page: str) -> list[str]:
+    """The standard references in the visible text, as written, each once, in order of appearance."""
+    return list(dict.fromkeys(_REFERENCE.findall(_text(page))))
 
 
 def fingerprint(page: str) -> str:
@@ -77,12 +96,33 @@ def _notify_with_gh(item: tuple[str, str]) -> None:
     open_issue(*item)
 
 
+def _failure_body(unreachable: dict[str, str], renamed: dict[str, str]) -> str:
+    """One section per remedy: a page that cannot be read needs its URL checked, a page that names
+    another reference needs `wi_ref` checked."""
+    def lines(d: dict[str, str]) -> str:
+        return "\n".join(f"- `{wi}`: {why}" for wi, why in d.items())
+
+    parts = []
+    if unreachable:
+        parts.append(f"These pages could not be fetched:\n\n{lines(unreachable)}\n\n"
+                     "Check the URLs in `data/curated/standards.csv`.")
+    if renamed:
+        parts.append(f"These pages were fetched but name another reference:\n\n{lines(renamed)}\n\n"
+                     "The work item may have been renumbered. Open the page and, if it is the same work "
+                     "item, update `wi_ref` and `title` in `data/curated/standards.csv`, and move its rows "
+                     "in `data/derived/standards_history.csv` and its key in `data/watch_state.json` to "
+                     "the new reference.")
+    return "\n\n".join(parts)
+
+
 def run(curated_dir: Path, state_path: Path, history_path: Path, today: date,
         get=requests.get, notify: Notify = _notify_with_gh) -> WatchResult:
     standards = load_table(curated_dir, "standards")
     state: dict = json.loads(state_path.read_text()) if state_path.exists() else {}
     result = WatchResult()
     previous: dict[str, dict] = {}
+    unreachable: dict[str, str] = {}  # wi_ref -> why the page could not be read
+    renamed: dict[str, str] = {}  # wi_ref -> what the page names instead
     for s in standards:
         wi = s["wi_ref"]
         try:
@@ -93,11 +133,19 @@ def run(curated_dir: Path, state_path: Path, history_path: Path, today: date,
             if old_host != new_host:
                 raise RuntimeError(f"host changed: {old_host} -> {new_host}")
             if not names_work_item(resp.text, wi):
-                raise RuntimeError(f"page does not name {wi}")
+                found = references_on_page(resp.text)
+                if found:
+                    raise NamesAnotherReference(found)
+                # an error page served with 200 names no reference at all: the URL is the problem
+                raise RuntimeError(f"page does not name {wi} or any other reference")
             fp = fingerprint(resp.text)
+        except NamesAnotherReference as exc:
+            result.failed.append(wi)
+            renamed[wi] = str(exc)
+            continue
         except Exception as exc:  # noqa: BLE001 - one bad page must not stop the others
             result.failed.append(wi)
-            s["_error"] = str(exc)
+            unreachable[wi] = str(exc)
             continue
         if wi in state and state[wi]["sha256"] != fp:
             result.changed.append(wi)
@@ -118,12 +166,9 @@ def run(curated_dir: Path, state_path: Path, history_path: Path, today: date,
             result.failed.append(wi)
             state[wi] = previous[wi]
     if fetch_failed:
-        lines = "\n".join(f"- `{wi}`: {next(x for x in standards if x['wi_ref'] == wi).get('_error', '')}"
-                          for wi in fetch_failed)
         try:
             notify((f"watch-standards: {len(fetch_failed)} page(s) failed ({today.isoformat()})",
-                    f"These pages could not be fetched:\n\n{lines}\n\n"
-                    "Check the URLs in `data/curated/standards.csv`."))
+                    _failure_body(unreachable, renamed)))
         except Exception as exc:  # noqa: BLE001 - the pages are already in result.failed
             print(f"watch-standards: failure notification failed: {exc}", file=sys.stderr)
     state_path.parent.mkdir(parents=True, exist_ok=True)
