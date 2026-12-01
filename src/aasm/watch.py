@@ -23,7 +23,8 @@ _SCRIPT_STYLE = re.compile(r"<(script|style)\b.*?</\1>", re.S | re.I)
 _TAGS = re.compile(r"<[^>]+>")
 _WS = re.compile(r"\s+")
 _DRAFT_PREFIX = re.compile(r"^f?pr", re.I)
-# a standard reference as CEN writes it: "prEN 18229-1", "FprEN 18228", "EN 18286:2026", "EN ISO/IEC 22989:2023"
+# a standard reference as CEN writes it: "prEN 18229-1", "FprEN 18228", "EN 18286:2026",
+# "EN ISO/IEC 22989:2023"
 _REFERENCE = re.compile(r"(?<![\w-])(?:F?pr)?EN(?: ISO(?:/IEC)?| IEC)? \d+(?:-\d+)*(?::\d{4})?(?![\w-])")
 
 

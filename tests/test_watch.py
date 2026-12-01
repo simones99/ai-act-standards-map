@@ -183,7 +183,8 @@ def test_one_issue_keeps_the_two_kinds_of_failure_apart(curated_copy, tmp_path):
     def get(url, timeout):
         return Resp("gone", 404) if url.endswith("/2") else Resp(PAGE.replace("prEN 1", "prEN 7-2"))
 
-    res = run(curated_copy, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, 1), get=get, notify=notes.append)
+    res = run(curated_copy, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, 1),
+              get=get, notify=notes.append)
     assert res.failed == ["prEN 1", "prEN 2"]
     title, body = notes[0]
     assert len(notes) == 1 and "2 page(s) failed" in title
