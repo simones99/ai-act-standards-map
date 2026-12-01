@@ -191,3 +191,155 @@ def test_one_issue_keeps_the_two_kinds_of_failure_apart(curated_copy, tmp_path):
     fetched, renamed = body.split("name another reference")[0], body.split("name another reference")[1]
     assert "`prEN 2`: HTTP 404" in fetched and "`prEN 1`" not in fetched
     assert "`prEN 1`: the page names prEN 7-2" in renamed and "`prEN 2`" not in renamed
+
+
+# --- the JTC 21 work programme: stage date and forecasted voting date are only there ---
+
+PROGRAMME_URL = "https://standards.cencenelec.eu/ords/f?p=205:22:::::FSP_ORG_ID,FSP_LANG_ID:1,25&cs=1FFF"
+PROGRAMME_PAGE = (Path(__file__).parent / "fixtures" / "work_programme.html").read_text(encoding="utf-8")
+HEADER = ("wi_ref,title,deliverable_id,stage_code,stage_date,target_pub_date,ojeu_cited,ojeu_date,source_url,"
+          "retrieved_at,link_basis,note\n")
+WI_URL = "https://standards.cencenelec.eu/ords/f?p=205:110:::::FSP_PROJECT:{}&cs=1ABC"
+ROW_1 = ("prEN 1,Risk management,D01,40,2026-03-01,2026-12-01,false,,"
+         f"{WI_URL.format(101)},2026-10-01,sourced,\n")
+VOTE_MOVED = PROGRAMME_PAGE.replace("<td >2026-12-01</td>", "<td >2027-02-15</td>")
+
+
+def _with_programme(curated, tmp_path, rows=ROW_1, programme=PROGRAMME_PAGE, notify=None,
+                    day=date(2026, 10, 1)):
+    """Run the watch on work item pages that never change, with the given work programme page."""
+    (curated / "standards.csv").write_text(HEADER + rows, encoding="utf-8")
+    notes = []
+
+    def get(url, timeout):
+        if url == PROGRAMME_URL:
+            return programme if isinstance(programme, Resp) else Resp(programme)
+        wi = next(line.split(",")[0] for line in rows.splitlines() if url in line)
+        return Resp(PAGE.replace("prEN 1", wi))
+
+    res = run(curated, tmp_path / "s.json", tmp_path / "h.csv", day, get=get, notify=notify or notes.append,
+              programme_url=PROGRAMME_URL)
+    return res, notes
+
+
+def _seen(tmp_path):
+    return json.loads((tmp_path / "watch_programme.json").read_text())
+
+
+def test_a_work_programme_row_that_matches_the_curated_table_opens_no_issue(curated_copy, tmp_path):
+    res, notes = _with_programme(curated_copy, tmp_path)
+    assert (res.programme_changed, res.failed, notes) == ([], [], [])
+    assert _seen(tmp_path) == {"prEN 1": {
+        "status": "Under Enquiry", "stage_code": "40", "stage_date": "2026-03-01",
+        "voting_date": "2026-12-01", "checked_at": "2026-10-01"}}
+
+
+def test_the_first_reading_is_compared_with_the_curated_table(curated_copy, tmp_path):
+    stale = ROW_1.replace("2026-12-01", "2026-09-15")  # a forecast older than the work programme's
+    res, notes = _with_programme(curated_copy, tmp_path, rows=stale)
+    assert res.programme_changed == ["prEN 1"] and res.failed == []
+    title, body = notes[0]
+    assert len(notes) == 1
+    assert title == "Check prEN 1: its row on the JTC 21 work programme changed (2026-10-01)"
+    assert "differs from `data/curated/standards.csv`" in body
+    assert "| Forecasted voting date | 2026-09-15 | 2026-12-01 | changed |" in body
+    assert "| Current stage date | 2026-03-01 | 2026-03-01 |  |" in body and PROGRAMME_URL in body
+
+
+def test_a_forecasted_voting_date_that_moves_opens_one_issue_and_only_once(curated_copy, tmp_path):
+    _with_programme(curated_copy, tmp_path)
+    res, notes = _with_programme(curated_copy, tmp_path, programme=VOTE_MOVED, day=date(2026, 10, 8))
+    assert res.programme_changed == ["prEN 1"] and res.changed == [] and res.failed == []
+    body = notes[0][1]
+    assert len(notes) == 1 and "differs from what the watch read on 2026-10-01" in body
+    assert "| Forecasted voting date | 2026-12-01 | 2027-02-15 | changed |" in body
+    assert "`target_pub_date` 2026-12-01" in body
+    assert _seen(tmp_path)["prEN 1"]["voting_date"] == "2027-02-15"
+    again, notes = _with_programme(curated_copy, tmp_path, programme=VOTE_MOVED, day=date(2026, 10, 15))
+    assert (again.programme_changed, notes) == ([], [])
+
+
+def test_a_stage_that_moves_is_reported_with_status_and_date(curated_copy, tmp_path):
+    _with_programme(curated_copy, tmp_path)
+    moved = PROGRAMME_PAGE.replace("<td >Under Enquiry</td><td >2024-03-20</td><td >2026-03-01</td>",
+                                   "<td >Under Approval</td><td >2024-03-20</td><td >2026-10-05</td>")
+    res, notes = _with_programme(curated_copy, tmp_path, programme=moved, day=date(2026, 10, 8))
+    body = notes[0][1]
+    assert res.programme_changed == ["prEN 1"]
+    assert "| Status | Under Enquiry (40) | Under Approval (50) | changed |" in body
+    assert "| Current stage date | 2026-03-01 | 2026-10-05 | changed |" in body
+    assert "| Forecasted voting date | 2026-12-01 | 2026-12-01 |  |" in body
+
+
+def test_a_status_without_a_stage_code_is_reported_as_written(curated_copy, tmp_path):
+    _with_programme(curated_copy, tmp_path)
+    approved = PROGRAMME_PAGE.replace("<td >Under Enquiry</td>", "<td >Approved</td>")
+    _, notes = _with_programme(curated_copy, tmp_path, programme=approved, day=date(2026, 10, 8))
+    assert "| Status | Under Enquiry (40) | Approved (no stage code) | changed |" in notes[0][1]
+
+
+def test_the_row_is_found_by_project_number_when_the_reference_was_renumbered(curated_copy, tmp_path):
+    renumbered = PROGRAMME_PAGE.replace(">prEN 1</a>", ">prEN 7-2</a>")
+    res, notes = _with_programme(curated_copy, tmp_path, programme=renumbered)
+    assert (res.programme_changed, res.failed, notes) == ([], [], []) and "prEN 1" in _seen(tmp_path)
+
+
+def test_the_row_is_found_by_reference_when_the_url_has_no_project_number(curated_copy, tmp_path):
+    plain = ROW_1.replace(WI_URL.format(101), "https://standards.cencenelec.eu/x/1")
+    res, notes = _with_programme(curated_copy, tmp_path, rows=plain)
+    assert (res.failed, notes) == ([], []) and _seen(tmp_path)["prEN 1"]["stage_date"] == "2026-03-01"
+
+
+def test_an_unreachable_work_programme_fails_the_run_and_the_pages_are_still_watched(curated_copy, tmp_path):
+    res, notes = _with_programme(curated_copy, tmp_path, programme=Resp("gone", 503))
+    assert res.failed == ["JTC 21 work programme"] and res.programme_changed == []
+    title, body = notes[0]
+    assert len(notes) == 1 and "1 page(s) failed" in title
+    assert "could not be fetched" in body and "- `JTC 21 work programme`: HTTP 503" in body
+    assert "prEN 1" in json.loads((tmp_path / "s.json").read_text())
+
+
+def test_an_error_page_in_place_of_the_work_programme_does_not_erase_what_was_read(curated_copy, tmp_path):
+    _with_programme(curated_copy, tmp_path)
+    before = _seen(tmp_path)
+    res, notes = _with_programme(curated_copy, tmp_path, programme=APEX_ERROR, day=date(2026, 10, 8))
+    assert res.failed == ["JTC 21 work programme"] and "work programme table not found" in notes[0][1]
+    assert _seen(tmp_path) == before
+
+
+def test_a_work_item_missing_from_the_work_programme_fails_unless_it_is_published(curated_copy, tmp_path):
+    rows = (ROW_1
+            + f"prEN 5,Gone,D01,20,2026-01-01,,false,,{WI_URL.format(555)},2026-10-01,sourced,\n"
+            + f"EN 6:2026,Published,D01,60,2026-07-22,2026-07-22,true,2026-10-14,{WI_URL.format(666)},"
+              "2026-10-01,sourced,\n")
+    res, notes = _with_programme(curated_copy, tmp_path, rows=rows)
+    assert res.failed == ["prEN 5"] and set(_seen(tmp_path)) == {"prEN 1"}
+    body = notes[0][1]
+    assert len(notes) == 1 and "not on the JTC 21 work programme:\n\n- `prEN 5`" in body
+    assert "EN 6:2026" not in body and "could not be fetched" not in body
+
+
+def test_a_change_whose_issue_could_not_be_opened_is_found_again_next_run(curated_copy, tmp_path, capsys):
+    _with_programme(curated_copy, tmp_path)
+
+    def boom(item):
+        raise RuntimeError("gh failed")
+
+    res, _ = _with_programme(curated_copy, tmp_path, programme=VOTE_MOVED, notify=boom, day=date(2026, 10, 8))
+    assert res.programme_changed == [] and "prEN 1" in res.failed
+    assert _seen(tmp_path)["prEN 1"]["voting_date"] == "2026-12-01" and "gh failed" in capsys.readouterr().err
+    res, notes = _with_programme(curated_copy, tmp_path, programme=VOTE_MOVED, day=date(2026, 10, 15))
+    assert res.programme_changed == ["prEN 1"] and len(notes) == 1
+
+
+def test_without_a_work_programme_url_the_watch_reads_only_the_pages(curated_ok, tmp_path):
+    urls = []
+
+    def get(url, timeout):
+        urls.append(url)
+        return Resp(PAGE)
+
+    run(curated_ok, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, 1), get=get,
+        notify=lambda i: None)
+    assert urls == ["https://standards.cencenelec.eu/x/1"]
+    assert not (tmp_path / "watch_programme.json").exists()
