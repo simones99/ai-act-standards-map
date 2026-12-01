@@ -2,6 +2,8 @@
 
 Dated statements read from the tables in this repository. Each one holds at its date only; the weekly run updates the tables, not this page.
 
+The sections below name the work items as CEN numbered them at their date. In November 2026 CEN renumbered eight of them into the prEN 18229 series, and three of the old numbers now belong to other work items: the table of old and new references is in `docs/methodology.md`, "Renumbering of November 2026".
+
 ## As of 2026-11-10
 
 Sources: `data/derived/coverage_by_requirement.csv` and `data/derived/timeline.csv` (`aasm derive`, as of 2026-11-10), built from the same curated tables as on 2026-11-06: no row of `data/curated/` has changed since. The watch reached the 11 work item pages on 2026-11-09 and again on 2026-11-10 and found none changed.

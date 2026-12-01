@@ -45,6 +45,23 @@ The JTC 21 work programme shows a status, not a stage code. The status is record
 
 Work item pages carry a checksum (`cs=`) in their URL. Without it the site answers 200 with an error page, so `watch-standards` treats a page that does not name its work item as failed.
 
+### Renumbering of November 2026
+
+Between 2026-11-10 and 2026-11-16 CEN renumbered eight work items into one series, prEN 18229 "AI system requirements", Parts 1 to 8. The projects are the same: each keeps its Work Item Number and its page URL. Only the reference and the title changed.
+
+| Until November 2026 | Since | Work Item Number | Subject |
+|---|---|---|---|
+| prEN 18284 | prEN 18229-1 | JT021037 | Quality and governance of data sets |
+| prEN 18283 | prEN 18229-2 | JT021036 | Managing bias |
+| prEN 18229-1 | prEN 18229-3 | JT021008 | Logging |
+| prEN 18229-2 | prEN 18229-4 | JT021047 | Transparency |
+| prEN 18229-3 | prEN 18229-5 | JT021056 | Human oversight |
+| prEN 18229-4 | prEN 18229-6 | JT021058 | Accuracy |
+| prEN 18229-5 | prEN 18229-7 | JT021059 | Robustness |
+| prEN 18282 | prEN 18229-8 | JT021029 | Cybersecurity |
+
+The references prEN 18229-1, -2 and -3 now name other work items than before: a statement dated before the renumbering uses the old meaning. `standards.csv` carries the new reference. In `standards_history.csv` and `watch_state.json` the rows observed under an old reference were moved to the new one on 2026-12-01, so the history of a work item stays in one piece; this is the one time those files were edited by hand.
+
 ## Weekly watch
 
 `watch-standards` fetches the public page behind each work item, strips scripts, styles and tags, normalises whitespace and hashes the visible text. A different hash opens a GitHub issue; a person reads the page and updates `standards.csv`. The script never edits curated data. `standards_history.csv` records each stage change with the date it was observed.
