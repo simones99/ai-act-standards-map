@@ -29,6 +29,10 @@ def build_parser() -> argparse.ArgumentParser:
     ws.add_argument("--curated", type=Path, default=DEFAULT_CURATED)
     ws.add_argument("--state", type=Path, default=Path("data/watch_state.json"))
     ws.add_argument("--history", type=Path, default=Path("data/derived/standards_history.csv"))
+    ws.add_argument("--work-programme", default=None, metavar="URL",
+                    help="the JTC 21 work programme (default: the URL in aasm.programme)")
+    ws.add_argument("--programme-state", type=Path, default=None,
+                    help="rows read on the work programme (default: watch_programme.json beside --state)")
     ws.add_argument("--no-issues", action="store_true", help="print notifications instead of opening issues")
     rp = sub.add_parser("report", help="write docs/quality.md")
     rp.add_argument("--root", type=Path, default=Path("."))
@@ -71,8 +75,13 @@ def main(argv: list[str] | None = None) -> int:
         from aasm import watch
 
         notify = (lambda item: print(f"[notify] {item[0]}")) if args.no_issues else watch._notify_with_gh
-        res = watch.run(args.curated, args.state, args.history, date.today(), notify=notify)
-        print(f"changed: {len(res.changed)}, failed: {len(res.failed)}, history rows added: {res.appended}")
+        from aasm.programme import WORK_PROGRAMME_URL
+
+        res = watch.run(args.curated, args.state, args.history, date.today(), notify=notify,
+                        programme_url=args.work_programme or WORK_PROGRAMME_URL,
+                        programme_state_path=args.programme_state)
+        print(f"changed: {len(res.changed)}, work programme rows changed: {len(res.programme_changed)}, "
+              f"failed: {len(res.failed)}, history rows added: {res.appended}")
         return 1 if res.failed else 0
     if args.cmd == "report":
         from aasm.report import write as write_report
