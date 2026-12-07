@@ -1,69 +1,69 @@
 {
   "prEN 18228": {
-    "checked_at": "2026-12-01",
+    "checked_at": "2026-12-07",
     "stage_code": "50",
     "stage_date": "2026-07-30",
     "status": "Under Approval",
     "voting_date": "2026-09-30"
   },
   "prEN 18229-1": {
-    "checked_at": "2026-12-01",
+    "checked_at": "2026-12-07",
     "stage_code": "20",
     "stage_date": "2024-09-05",
     "status": "Under Drafting",
     "voting_date": "2027-03-18"
   },
   "prEN 18229-2": {
-    "checked_at": "2026-12-01",
+    "checked_at": "2026-12-07",
     "stage_code": "40",
     "stage_date": "2026-10-01",
     "status": "Under Enquiry",
     "voting_date": "2027-03-03"
   },
   "prEN 18229-3": {
-    "checked_at": "2026-12-01",
+    "checked_at": "2026-12-07",
     "stage_code": "50",
     "stage_date": "2026-08-20",
     "status": "Under Approval",
     "voting_date": "2026-11-30"
   },
   "prEN 18229-4": {
-    "checked_at": "2026-12-01",
+    "checked_at": "2026-12-07",
     "stage_code": "40",
     "stage_date": "2026-11-19",
     "status": "Under Enquiry",
     "voting_date": "2027-03-07"
   },
   "prEN 18229-5": {
-    "checked_at": "2026-12-01",
+    "checked_at": "2026-12-07",
     "stage_code": "50",
     "stage_date": "2026-10-22",
     "status": "Under Approval",
     "voting_date": "2027-07-01"
   },
   "prEN 18229-6": {
-    "checked_at": "2026-12-01",
+    "checked_at": "2026-12-07",
     "stage_code": "20",
     "stage_date": "2026-06-24",
     "status": "Under Drafting",
     "voting_date": "2027-07-21"
   },
   "prEN 18229-7": {
-    "checked_at": "2026-12-01",
+    "checked_at": "2026-12-07",
     "stage_code": "20",
     "stage_date": "2026-06-24",
     "status": "Under Drafting",
     "voting_date": "2027-07-21"
   },
   "prEN 18229-8": {
-    "checked_at": "2026-12-01",
+    "checked_at": "2026-12-07",
     "stage_code": "50",
     "stage_date": "2026-07-30",
     "status": "Under Approval",
     "voting_date": "2026-07-15"
   },
   "prEN 18285": {
-    "checked_at": "2026-12-01",
+    "checked_at": "2026-12-07",
     "stage_code": "20",
     "stage_date": "2024-10-16",
     "status": "Under Drafting",
