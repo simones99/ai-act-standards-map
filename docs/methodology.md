@@ -35,7 +35,7 @@ Article 11 (technical documentation) has no deliverable of its own. Annex II of 
 
 ## Timeline
 
-For each work item and each application date in `deadlines.csv`: `days_target_to_deadline = deadline_date - target_pub_date`; negative means the target publication falls after the deadline (`late_vs_deadline = true`). No target date, or a withdrawn work item (stage 95), gives `unknown`. A target date already past at `as_of` for a work item not yet published (stage below 60) gives `target_passed` with no day count: the forecast went by without a vote, so it says nothing about lateness.
+For each work item and each application date in `deadlines.csv`: `days_target_to_deadline = deadline_date - target_pub_date`; negative means the target publication falls after the deadline (`late_vs_deadline = true`). No target date, or a withdrawn work item (stage 95), gives `unknown`. A target date already past at `as_of` for a work item not yet published (stage below 60) gives `target_passed` with no day count: the work programme does not show whether a vote took place, so a forecast that has passed says nothing about lateness.
 
 ## Work items
 
@@ -67,7 +67,7 @@ Between 2026-11-10 and 2026-11-16 CEN renumbered eight work items into one serie
 | prEN 18229-5 | prEN 18229-7 | JT021059 | Robustness |
 | prEN 18282 | prEN 18229-8 | JT021029 | Cybersecurity |
 
-The references prEN 18229-1, -2 and -3 now name other work items than before: a statement dated before the renumbering uses the old meaning. `standards.csv` carries the new reference. In `standards_history.csv` and `watch_state.json` the rows observed under an old reference were moved to the new one on 2026-12-01, so the history of a work item stays in one piece; this is the one time those files were edited by hand.
+The references prEN 18229-1 to -5 now name other work items than before: a statement dated before the renumbering uses the old meaning. `standards.csv` carries the new reference. In `standards_history.csv` and `watch_state.json` the rows observed under an old reference were moved to the new one on 2026-12-01, so the history of a work item stays in one piece; this is the one time those files were edited by hand.
 
 ## Weekly watch
 

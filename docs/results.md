@@ -2,7 +2,7 @@
 
 Dated statements read from the tables in this repository. Each one holds at its date only; the weekly run updates the tables, not this page.
 
-The sections below name the work items as CEN numbered them at their date. In November 2026 CEN renumbered eight of them into the prEN 18229 series, and three of the old numbers now belong to other work items: the table of old and new references is in `docs/methodology.md`, "Renumbering of November 2026".
+The sections below name the work items as CEN numbered them at their date. In November 2026 CEN renumbered eight of them into the prEN 18229 series, and five of the old numbers, prEN 18229-1 to -5, now belong to other work items: the table of old and new references is in `docs/methodology.md`, "Renumbering of November 2026".
 
 ## As of 2026-12-22
 
@@ -10,7 +10,7 @@ Sources: `data/derived/coverage_by_requirement.csv` and `data/derived/timeline.c
 
 ### What has changed since 2026-11-10
 
-- prEN 18229-1 (data sets) has been under approval since 2026-12-21, the current stage date on the work programme. The watch read it as under drafting on 2026-12-15 and as under approval on 2026-12-21, then with stage date 2026-12-16. It did not read an enquiry stage in between. The forecasted voting date is still 2027-03-18.
+- prEN 18229-1 (data sets) has been under approval since 2026-12-21, the current stage date on the work programme. The watch read it as under drafting on 2026-12-15 and as under approval on 2026-12-21, then with stage date 2026-12-16. The watch has no reading between those two dates, so it does not show whether there was an enquiry stage in between. The forecasted voting date is still 2027-03-18.
 - prEN 18229-4 (transparency) is under enquiry, with stage date 2026-11-19. On 2026-11-06 the work programme showed it under approval since 2026-10-29. The forecasted voting date is still 2027-03-07.
 - The forecasted voting date of prEN 18229-3 (logging), 2026-11-30, has passed.
 - The other work items have the same stage, stage date and forecasted voting date as on 2026-11-10. No status in the coverage table has changed.
@@ -32,6 +32,7 @@ The counts include the work items linked by judgement (`n_judged`): one for Arti
 
 - Both work items for Article 10 are now at enquiry or later: prEN 18229-1 (data sets), linked by a public source, is under approval; prEN 18229-2 (bias), linked by judgement, has been under enquiry since 2026-10-01. On 2026-11-10 it was one of two.
 - On public sources alone, 0 of the 8 requirements in Articles 8–15 read `harmonised`, 6 read `in_progress` and 2 read `uncovered` (Articles 8 and 11). Counting the links drawn by this project, Article 11 reads `harmonised`. The reasons and the limits of that link are as stated for 2026-11-10 and 2026-11-06 below.
+- Article 8 reads `uncovered` by construction: no deliverable in C(2025) 3871 names it. This does not mean a gap in the standards for Articles 9–15.
 - For Article 15, one of the three work items is at enquiry or later: prEN 18229-8 (cybersecurity). prEN 18229-6 (accuracy) and prEN 18229-7 (robustness) are under drafting.
 
 ### Work items against the application dates
@@ -46,8 +47,8 @@ The counts include the work items linked by judgement (`n_judged`): one for Arti
 | prEN 18228, Risk management | D01 | Under Approval | 2026-07-30 | 2026-09-30 |
 | prEN 18229-3, Logging | D03 | Under Approval | 2026-08-20 | 2026-11-30 |
 
-- Until the work programme shows a new forecast for these four, this project does not compare them with the application dates.
-- The other 6 have a forecasted voting date before the Annex III application date of 2 December 2027. The shortest gap is 134 days (prEN 18229-6 and prEN 18229-7, forecast 2027-07-21); for prEN 18229-1 it is 259 days. These are forecasts of a vote, not of availability or citation.
+- The work programme does not show whether a vote took place. The sections below say that such a date passed "without a vote", which is more than it shows. Until it has a new forecast for these four, this project does not compare them with the application dates.
+- The other 6 have a forecasted voting date before the Annex III application date of 2 December 2027 (Article 113, third paragraph, point (c)(i), of Regulation (EU) 2024/1689, as replaced by Regulation (EU) 2026/1744). The shortest gap is 134 days (prEN 18229-6 and prEN 18229-7, forecast 2027-07-21); for prEN 18229-1 it is 259 days. These are forecasts of a vote, not of availability or citation.
 - The next forecast to fall due is that of prEN 18229-2 (bias), on 2027-03-03.
 
 ## As of 2026-11-10

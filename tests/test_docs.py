@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +23,6 @@ def test_citation_file_is_valid_enough():
 
 
 def test_results_are_dated():
-    import re
     text = (ROOT / "docs" / "results.md").read_text(encoding="utf-8")
     assert re.search(r"As of \d{4}-\d{2}-\d{2}", text)
 
@@ -45,19 +45,58 @@ def test_readme_and_methodology_state_the_two_statuses_and_the_columns_that_hold
     assert "`n_judged`" in (ROOT / "docs" / "methodology.md").read_text(encoding="utf-8")
 
 
+def test_the_old_references_that_name_another_work_item_are_the_five_of_the_renumbering_table():
+    methodology = (ROOT / "docs" / "methodology.md").read_text(encoding="utf-8")
+    table = re.findall(r"^\| (prEN \S+) \| (prEN \S+) \| JT\d+ \|", methodology, re.M)
+    reused = {old for old, _ in table} & {new for _, new in table}
+    assert reused == {f"prEN 18229-{n}" for n in (1, 2, 3, 4, 5)}
+    assert "The references prEN 18229-1 to -5 now name other work items than before" in methodology
+    intro = (ROOT / "docs" / "results.md").read_text(encoding="utf-8").split("\n## ")[0]
+    assert "five of the old numbers, prEN 18229-1 to -5, now belong to other work items" in intro
+
+
+def test_a_passed_forecast_is_never_said_to_be_without_a_vote():
+    # the work programme shows a forecast and a status, not whether a vote took place
+    texts = {name: (ROOT / name).read_text(encoding="utf-8")
+             for name in ("docs/methodology.md", "data/curated/standards.csv")}
+    texts["latest results"] = next(iter(_results_sections().values()))
+    for name, text in texts.items():
+        assert "does not show whether a vote took place" in text, name
+        assert "passed without a vote" not in text and "went by without a vote" not in text, name
+
+
 def _results_sections():
     text = (ROOT / "docs" / "results.md").read_text(encoding="utf-8")
     return {part.split("\n", 1)[0].strip(): part for part in text.split("\n## As of ")[1:]}
 
 
 def test_latest_results_come_first():
-    assert list(_results_sections()) == ["2026-12-22", "2026-11-10", "2026-11-06"]
+    dates = list(_results_sections())
+    assert len(dates) > 1 and dates == sorted(dates, reverse=True)
 
 
 def test_results_of_2026_12_22_have_both_work_items_of_article_10_at_enquiry_or_later():
     section = _results_sections()["2026-12-22"]
     assert "| 10 | Data and data governance | 1 | 2 | 2 | 0 | 0 | in_progress | in_progress |" in section
     assert "prEN 18229-1 (data sets) has been under approval since 2026-12-21" in section
+    assert "prEN 18229-2 (bias), linked by judgement, has been under enquiry since 2026-10-01" in section
+
+
+def test_results_of_2026_12_22_count_the_work_items_by_stage_and_by_forecast():
+    section = _results_sections()["2026-12-22"]
+    assert ("Of the 11 work items, 1 is published (EN 18286:2026, the only one cited in the Official Journal)"
+            ", 5 are under approval, 2 under enquiry and 3 under drafting.") in section
+    assert "4 of the 10 work items not yet published have a forecasted voting date that has passed" in section
+    assert "The other 6 have a forecasted voting date before the Annex III application date" in section
+    assert "The shortest gap is 134 days" in section and "for prEN 18229-1 it is 259 days" in section
+
+
+def test_results_of_2026_12_22_say_the_limits_of_what_they_state():
+    section = _results_sections()["2026-12-22"]
+    for limit in ("Article 8 reads `uncovered` by construction: no deliverable in C(2025) 3871 names it.",
+                  "The watch has no reading between those two dates",
+                  "2 December 2027 (Article 113, third paragraph, point (c)(i), of Regulation (EU)"):
+        assert limit in section, limit
 
 
 def test_results_of_2026_12_22_list_the_four_forecasts_that_have_passed():
