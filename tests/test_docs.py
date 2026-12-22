@@ -50,8 +50,23 @@ def _results_sections():
     return {part.split("\n", 1)[0].strip(): part for part in text.split("\n## As of ")[1:]}
 
 
-def test_latest_results_come_first_and_are_dated_2026_11_10():
-    assert list(_results_sections())[:2] == ["2026-11-10", "2026-11-06"]
+def test_latest_results_come_first():
+    assert list(_results_sections()) == ["2026-12-22", "2026-11-10", "2026-11-06"]
+
+
+def test_results_of_2026_12_22_have_both_work_items_of_article_10_at_enquiry_or_later():
+    section = _results_sections()["2026-12-22"]
+    assert "| 10 | Data and data governance | 1 | 2 | 2 | 0 | 0 | in_progress | in_progress |" in section
+    assert "prEN 18229-1 (data sets) has been under approval since 2026-12-21" in section
+
+
+def test_results_of_2026_12_22_list_the_four_forecasts_that_have_passed():
+    section = _results_sections()["2026-12-22"]
+    for row in ("| prEN 18229-8, Cybersecurity | D08 | Under Approval | 2026-07-30 | 2026-07-15 |",
+                "| prEN 18285, Conformity assessment | D10 | Under Drafting | 2024-10-16 | 2026-07-29 |",
+                "| prEN 18228, Risk management | D01 | Under Approval | 2026-07-30 | 2026-09-30 |",
+                "| prEN 18229-3, Logging | D03 | Under Approval | 2026-08-20 | 2026-11-30 |"):
+        assert row in section, row
 
 
 def test_results_of_2026_11_10_give_article_11_its_two_statuses_side_by_side():

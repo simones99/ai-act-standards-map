@@ -4,6 +4,52 @@ Dated statements read from the tables in this repository. Each one holds at its 
 
 The sections below name the work items as CEN numbered them at their date. In November 2026 CEN renumbered eight of them into the prEN 18229 series, and three of the old numbers now belong to other work items: the table of old and new references is in `docs/methodology.md`, "Renumbering of November 2026".
 
+## As of 2026-12-22
+
+Sources: `data/derived/coverage_by_requirement.csv` and `data/derived/timeline.csv` (`aasm derive`, as of 2026-12-22), built from the curated tables. The watch read the 11 work item pages and the JTC 21 work programme on 2026-12-22; the rows of prEN 18229-1 and prEN 18229-2 were checked by hand on that day, the other nine on 2026-12-01. Work items have the references in use since November 2026.
+
+### What has changed since 2026-11-10
+
+- prEN 18229-1 (data sets) has been under approval since 2026-12-21, the current stage date on the work programme. The watch read it as under drafting on 2026-12-15 and as under approval on 2026-12-21, then with stage date 2026-12-16. It did not read an enquiry stage in between. The forecasted voting date is still 2027-03-18.
+- prEN 18229-4 (transparency) is under enquiry, with stage date 2026-11-19. On 2026-11-06 the work programme showed it under approval since 2026-10-29. The forecasted voting date is still 2027-03-07.
+- The forecasted voting date of prEN 18229-3 (logging), 2026-11-30, has passed.
+- The other work items have the same stage, stage date and forecasted voting date as on 2026-11-10. No status in the coverage table has changed.
+
+### Coverage by requirement
+
+| Article | Requirement | Deliverables | Work items | At enquiry or later | Published | Cited in OJEU | On public sources alone | Counting judged links |
+|---|---|---|---|---|---|---|---|---|
+| 8 | Compliance with the requirements | 0 | 0 | 0 | 0 | 0 | uncovered | uncovered |
+| 9 | Risk management system | 1 | 1 | 1 | 0 | 0 | in_progress | in_progress |
+| 10 | Data and data governance | 1 | 2 | 2 | 0 | 0 | in_progress | in_progress |
+| 11 | Technical documentation | 1 | 1 | 1 | 1 | 1 | uncovered | harmonised |
+| 12 | Record-keeping | 1 | 1 | 1 | 0 | 0 | in_progress | in_progress |
+| 13 | Transparency and provision of information to deployers | 1 | 1 | 1 | 0 | 0 | in_progress | in_progress |
+| 14 | Human oversight | 1 | 1 | 1 | 0 | 0 | in_progress | in_progress |
+| 15 | Accuracy, robustness and cybersecurity | 3 | 3 | 1 | 0 | 0 | in_progress | in_progress |
+
+The counts include the work items linked by judgement (`n_judged`): one for Article 10 (prEN 18229-2) and one for Article 11 (EN 18286:2026).
+
+- Both work items for Article 10 are now at enquiry or later: prEN 18229-1 (data sets), linked by a public source, is under approval; prEN 18229-2 (bias), linked by judgement, has been under enquiry since 2026-10-01. On 2026-11-10 it was one of two.
+- On public sources alone, 0 of the 8 requirements in Articles 8–15 read `harmonised`, 6 read `in_progress` and 2 read `uncovered` (Articles 8 and 11). Counting the links drawn by this project, Article 11 reads `harmonised`. The reasons and the limits of that link are as stated for 2026-11-10 and 2026-11-06 below.
+- For Article 15, one of the three work items is at enquiry or later: prEN 18229-8 (cybersecurity). prEN 18229-6 (accuracy) and prEN 18229-7 (robustness) are under drafting.
+
+### Work items against the application dates
+
+- Of the 11 work items, 1 is published (EN 18286:2026, the only one cited in the Official Journal), 5 are under approval, 2 under enquiry and 3 under drafting.
+- 4 of the 10 work items not yet published have a forecasted voting date that has passed (`target_passed`):
+
+| Work item | Deliverable | Status on the work programme | Stage date on the work programme | Forecasted voting date |
+|---|---|---|---|---|
+| prEN 18229-8, Cybersecurity | D08 | Under Approval | 2026-07-30 | 2026-07-15 |
+| prEN 18285, Conformity assessment | D10 | Under Drafting | 2024-10-16 | 2026-07-29 |
+| prEN 18228, Risk management | D01 | Under Approval | 2026-07-30 | 2026-09-30 |
+| prEN 18229-3, Logging | D03 | Under Approval | 2026-08-20 | 2026-11-30 |
+
+- Until the work programme shows a new forecast for these four, this project does not compare them with the application dates.
+- The other 6 have a forecasted voting date before the Annex III application date of 2 December 2027. The shortest gap is 134 days (prEN 18229-6 and prEN 18229-7, forecast 2027-07-21); for prEN 18229-1 it is 259 days. These are forecasts of a vote, not of availability or citation.
+- The next forecast to fall due is that of prEN 18229-2 (bias), on 2027-03-03.
+
 ## As of 2026-11-10
 
 Sources: `data/derived/coverage_by_requirement.csv` and `data/derived/timeline.csv` (`aasm derive`, as of 2026-11-10), built from the same curated tables as on 2026-11-06: no row of `data/curated/` has changed since. The watch reached the 11 work item pages on 2026-11-09 and again on 2026-11-10 and found none changed.
