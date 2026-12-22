@@ -143,6 +143,13 @@ def test_a_reference_written_with_another_hyphen_still_names_the_work_item():
         assert not names_work_item(f"<p>prEN 18229{sign}10 Logging</p>", "prEN 18229-1"), ascii(sign)
 
 
+def test_a_dash_that_joins_the_reference_to_a_word_is_not_part_of_it():
+    page = "<p>Logging\u2013prEN 18229-1\u2013Artificial Intelligence</p>"
+    assert names_work_item(page, "prEN 18229-1")
+    assert references_on_page(page) == ["prEN 18229-1"]
+    assert not names_work_item(page, "prEN 18229")  # a digit after the hyphen is another part
+
+
 def test_names_work_item_needs_the_whole_reference():
     assert not names_work_item("<p>prEN 18229-10 Robustness</p>", "prEN 18229-1")
     assert not names_work_item("<p>Seen 1 time</p>", "prEN 1")

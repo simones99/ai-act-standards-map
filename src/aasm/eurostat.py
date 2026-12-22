@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from itertools import product
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urlencode
 
 import requests
@@ -64,12 +65,19 @@ def decode_jsonstat(js: dict) -> list[dict]:
     return rows
 
 
+def _codes(js, dim: str) -> list[str]:
+    """The codes of a dimension. Eurostat can answer 200 with an error in place of the dataset."""
+    try:
+        return list(js["dimension"][dim]["category"]["index"])
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"{TABLE}: not the expected dataset, no dimension {dim}: {str(js)[:300]}") from exc
+
+
 def to_adoption_rows(js: dict, geos: list[str], nace: Sequence[str] = ()) -> list[dict]:
     """The adoption indicator in percent for `geos`. A geo, or a sector of `nace`, that the response does
     not have raises ValueError: a shorter table must not pass for a new one."""
-    for dim, wanted in (("geo", geos), ("indic_is", [INDICATOR]), ("unit", [UNIT])):
-        present = set(js["dimension"][dim]["category"]["index"])
-        missing = sorted(set(wanted) - present)
+    for dim, wanted in (("indic_is", [INDICATOR]), ("unit", [UNIT])):
+        missing = sorted(set(wanted) - set(_codes(js, dim)))
         if missing:
             raise ValueError(f"{TABLE}: requested {dim} not in response: {', '.join(missing)}")
     out = []
@@ -78,10 +86,11 @@ def to_adoption_rows(js: dict, geos: list[str], nace: Sequence[str] = ()) -> lis
             continue
         out.append({"nace_r2": r["nace_r2"], "geo": r["geo"], "year": r["time"],
                     "value": None if r["value"] is None else round(float(r["value"]), 1), "flag": r["flag"]})
-    # on the rows, not on the index: a sector can be listed and have no cell
-    missing = sorted(set(nace) - {r["nace_r2"] for r in out})
-    if missing:
-        raise ValueError(f"{TABLE}: requested nace_r2 not in response: {', '.join(missing)}")
+    # on the rows, not on the index: a country or a sector can be listed and have no cell
+    for dim, wanted in (("geo", geos), ("nace_r2", nace)):
+        missing = sorted(set(wanted) - {r[dim] for r in out})
+        if missing:
+            raise ValueError(f"{TABLE}: requested {dim} not in response: {', '.join(missing)}")
     out.sort(key=lambda r: (r["nace_r2"], r["geo"], r["year"]))
     return out
 
@@ -96,11 +105,6 @@ def fetch(out_dir: Path, geos: list[str] = GEOS, get=requests.get, nace: Sequenc
     raw: bytes = resp.content
     rows = to_adoption_rows(json.loads(raw), geos, nace)
     out_dir.mkdir(parents=True, exist_ok=True)
-    with (out_dir / "adoption.csv").open("w", encoding="utf-8", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=ADOPTION_COLUMNS, lineterminator="\n")
-        w.writeheader()
-        for r in rows:
-            w.writerow({**r, "value": "" if r["value"] is None else r["value"]})
     lineage = {
         "table": TABLE,
         "url": None if source_file else url,
@@ -112,7 +116,16 @@ def fetch(out_dir: Path, geos: list[str] = GEOS, get=requests.get, nace: Sequenc
         "eurostat_updated": json.loads(raw).get("updated"),
         "licence": "Source: Eurostat",
     }
-    (out_dir / "lineage.json").write_text(json.dumps(lineage, indent=2) + "\n", encoding="utf-8")
+    # both files are complete before either takes the place of the last good one
+    with TemporaryDirectory(dir=out_dir, prefix=".fetch-") as tmp:
+        with (Path(tmp) / "adoption.csv").open("w", encoding="utf-8", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=ADOPTION_COLUMNS, lineterminator="\n")
+            w.writeheader()
+            for r in rows:
+                w.writerow({**r, "value": "" if r["value"] is None else r["value"]})
+        (Path(tmp) / "lineage.json").write_text(json.dumps(lineage, indent=2) + "\n", encoding="utf-8")
+        for name in ("adoption.csv", "lineage.json"):
+            (Path(tmp) / name).replace(out_dir / name)
     return lineage
 
 
@@ -124,7 +137,7 @@ def fetch_from_file(out_dir: Path, path: Path, geos: list[str] | None = None) ->
     """
     raw = path.read_bytes()
     if geos is None:
-        geos = list(json.loads(raw)["dimension"]["geo"]["category"]["index"])
+        geos = _codes(json.loads(raw), "geo")
 
     class _Resp:
         status_code = 200

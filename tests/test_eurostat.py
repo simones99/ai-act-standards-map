@@ -89,6 +89,31 @@ def test_a_response_without_a_sector_is_refused_and_the_last_good_file_stays(tmp
     assert not (tmp_path / "lineage.json").exists()
 
 
+def test_a_write_that_fails_halfway_leaves_the_last_good_files(tmp_path):
+    resource = pytest.importorskip("resource")  # not on Windows
+    good = {"adoption.csv": "last good file", "lineage.json": "its lineage"}
+    for name, text in good.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (500, limits[1]))  # like a full disk: no file over 500 bytes
+    try:
+        with pytest.raises(OSError):
+            fetch_from_file(tmp_path, FIX)
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, limits)
+    assert {p.name: p.read_text(encoding="utf-8") for p in tmp_path.iterdir()} == good
+
+
+def test_a_country_that_is_listed_but_has_no_cell_is_refused():
+    js = json.loads(FIX.read_text(encoding="utf-8"))
+    n_geo, n_time = js["size"][-2:]
+    italy = js["dimension"]["geo"]["category"]["index"]["IT"]
+    for cells in ("value", "status"):
+        js[cells] = {i: v for i, v in js[cells].items() if int(i) // n_time % n_geo != italy}
+    with pytest.raises(ValueError, match="geo.*IT"):
+        to_adoption_rows(js, geos=["IT", "EU27_2020"])
+
+
 def test_every_published_sector_is_required_by_default(tmp_path):
     # the fixture has 11 of the 50 sectors: the plain call must refuse it, naming one that is not there
     with pytest.raises(ValueError, match="nace_r2.*C19.*S951"):

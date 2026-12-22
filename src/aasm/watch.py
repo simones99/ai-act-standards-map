@@ -28,7 +28,7 @@ _HYPHENS = re.compile(r"[\u2010-\u2015\u2212\ufe63\uff0d]")
 _DRAFT_PREFIX = re.compile(r"^f?pr", re.I)
 # a standard reference as CEN writes it: "prEN 18229-1", "FprEN 18228", "EN 18286:2026",
 # "EN ISO/IEC 22989:2023"
-_REFERENCE = re.compile(r"(?<![\w-])(?:F?pr)?EN(?: ISO(?:/IEC)?| IEC)? \d+(?:-\d+)*(?::\d{4})?(?![\w-])")
+_REFERENCE = re.compile(r"(?<!\w)(?:F?pr)?EN(?: ISO(?:/IEC)?| IEC)? \d+(?:-\d+)*(?::\d{4})?(?!\w|-\d)")
 
 
 class NamesAnotherReference(Exception):
@@ -61,8 +61,9 @@ def fingerprint(page: str) -> str:
 def names_work_item(page: str, wi_ref: str) -> bool:
     """An error page served with 200 does not name the work item. "prEN 1" also matches "EN 1:2027"."""
     core = _DRAFT_PREFIX.sub("", wi_ref).split(":")[0].lower()
-    # whole reference only: "EN 18229-1" must not match "EN 18229-10"; an optional pr/Fpr prefix is allowed
-    return re.search(r"(?<![\w-])(?:f?pr)?" + re.escape(core) + r"(?![\w-])", visible_text(page)) is not None
+    # whole reference only: "EN 18229-1" must not match "EN 18229-10"; an optional pr/Fpr prefix is allowed.
+    # A hyphen continues a reference only before a digit: "EN 18286-Title" names EN 18286
+    return re.search(r"(?<!\w)(?:f?pr)?" + re.escape(core) + r"(?!\w|-\d)", visible_text(page)) is not None
 
 
 def append_history(history_path: Path, standards: list[dict], today: date) -> int:

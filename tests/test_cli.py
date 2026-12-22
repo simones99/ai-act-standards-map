@@ -45,6 +45,8 @@ def _eurostat_answers(monkeypatch, status=200, body=b"", exc=None):
     ({"exc": requests.ConnectionError("name not resolved")}, "name not resolved"),
     ({"status": 503}, "503"),
     ({"body": b"<html>maintenance</html>"}, "not JSON"),
+    ({"body": b'{"error": [{"status": 400, "label": "Invalid geo"}]}'}, "Invalid geo"),
+    ({"body": b"[]"}, "not the expected dataset"),
 ])
 def test_fetch_eurostat_says_what_went_wrong_and_writes_nothing(answer, said, tmp_path, monkeypatch, capsys):
     _eurostat_answers(monkeypatch, **answer)
@@ -52,6 +54,13 @@ def test_fetch_eurostat_says_what_went_wrong_and_writes_nothing(answer, said, tm
     err = capsys.readouterr().err
     assert err.startswith("fetch-eurostat: ") and said in err
     assert list(tmp_path.iterdir()) == []
+
+
+def test_fetch_eurostat_says_that_the_saved_file_is_not_there(tmp_path, capsys):
+    args = ["fetch-eurostat", "--out", str(tmp_path), "--from-file", str(tmp_path / "absent.json")]
+    assert main(args) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("fetch-eurostat: ") and "absent.json" in err
 
 
 def test_derive_writes_two_files(curated_ok, tmp_path):

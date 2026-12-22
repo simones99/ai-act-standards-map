@@ -7,8 +7,6 @@ import sys
 from datetime import date
 from pathlib import Path
 
-import requests
-
 from aasm import __version__
 from aasm.curated import check_tables
 
@@ -65,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
         except json.JSONDecodeError as exc:
             print(f"fetch-eurostat: the response is not JSON: {exc}", file=sys.stderr)
             return 1
-        except (requests.RequestException, ValueError) as exc:
+        except (OSError, ValueError) as exc:  # the errors of requests are OSError too
             print(f"fetch-eurostat: {exc}", file=sys.stderr)
             return 1
         print(f"{lineage['rows']} rows, sha256 {lineage['sha256'][:12]}")

@@ -50,7 +50,7 @@ If CEN changes the checksums, the old URLs show that error page and the weekly i
 1. Open the [CEN technical bodies](https://standards.cencenelec.eu/ords/f?p=CEN:6), then CEN/CLC/JTC 21, then "Work programme". Each reference in the table links to the page of its work item. A published standard is no longer there: look for it under "Published Standards", beside "Work programme".
 2. Copy the whole link, `cs=` included, into `source_url` in `data/curated/standards.csv`. The project number after `FSP_PROJECT` must stay the same: it says that the page is about the same work item.
 3. If the link of the work programme has changed too, update `WORK_PROGRAMME_URL` in `src/aasm/programme.py`.
-4. Run `aasm check` and `aasm watch-standards --no-issues`: no page must fail.
+4. Run `aasm check` and `aasm watch-standards --no-issues`: no page must fail. This run opens no issue, but it records what it read, so a change printed on a `[notify]` line will not be reported again. Before committing `watch_state.json` and `watch_programme.json`, open the page of each such line and update `standards.csv` if the stage or the dates moved.
 
 ### Renumbering of November 2026
 
@@ -77,7 +77,8 @@ The page of a work item not yet published shows its status and no date: the date
 
 ## Adoption data
 
-`fetch-eurostat` refuses a response that lacks one of the countries or sectors listed in `src/aasm/eurostat.py`, and leaves the last good `adoption.csv` in place. When Eurostat cannot be reached or its response is refused, the weekly run goes on with the last good file and the `eurostat-status` job fails, so the failure is visible. With `--from-file` nothing is downloaded: `lineage.json` has `source_file`, its `url` is null and `retrieved_at` is when the file was read.
+`fetch-eurostat` refuses a response with no data for one of the countries or sectors listed in `src/aasm/eurostat.py`, and leaves the last good `adoption.csv` in place. When Eurostat cannot be reached or its response is refused, the weekly run goes on with the last good file and the `eurostat-status` job fails, so the failure is visible. 
+With `--from-file` nothing is downloaded: `lineage.json` has `source_file`, its `url` is null and `retrieved_at` is when the file was read. The file is taken as it is, with the countries and sectors it has: the check for missing ones does not apply. Without `--out` the result replaces the tables in `data/fetched/`, so give another folder for a file that covers only a part.
 
 ## Limits
 
