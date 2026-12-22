@@ -10,14 +10,14 @@ FIX = Path(__file__).parent / "fixtures" / "isoc_eb_ain2.json"
 
 
 def test_decode_returns_one_row_per_cell_with_value_or_flag():
-    js = json.loads(FIX.read_text())
+    js = json.loads(FIX.read_text(encoding="utf-8"))
     rows = decode_jsonstat(js)
     assert rows, "no rows decoded"
     assert set(rows[0]) == {"freq", "size_emp", "nace_r2", "indic_is", "unit", "geo", "time", "value", "flag"}
 
 
 def test_adoption_rows_keep_only_the_adoption_indicator_in_percent():
-    js = json.loads(FIX.read_text())
+    js = json.loads(FIX.read_text(encoding="utf-8"))
     rows = to_adoption_rows(js, geos=["IT", "EU27_2020"])
     assert rows
     assert {r["geo"] for r in rows} <= {"IT", "EU27_2020"}
@@ -26,7 +26,7 @@ def test_adoption_rows_keep_only_the_adoption_indicator_in_percent():
 
 
 def test_missing_requested_geo_raises():
-    js = json.loads(FIX.read_text())
+    js = json.loads(FIX.read_text(encoding="utf-8"))
     with pytest.raises(ValueError, match="geo"):
         to_adoption_rows(js, geos=["IT", "XX"])
 
@@ -52,9 +52,9 @@ def test_fetch_writes_csv_and_lineage(tmp_path):
             return json.loads(raw)
 
     lineage = fetch(tmp_path, geos=["IT", "EU27_2020"], nace=["C", "N"], get=lambda url, timeout: Resp())
-    rows = list(csv.DictReader((tmp_path / "adoption.csv").open()))
+    rows = list(csv.DictReader((tmp_path / "adoption.csv").open(encoding="utf-8")))
     assert rows and rows[0].keys() == {"nace_r2", "geo", "year", "value", "flag"}
-    saved = json.loads((tmp_path / "lineage.json").read_text())
+    saved = json.loads((tmp_path / "lineage.json").read_text(encoding="utf-8"))
     assert saved == lineage
     assert saved["table"] == "isoc_eb_ain2"
     assert saved["rows"] == len(rows)

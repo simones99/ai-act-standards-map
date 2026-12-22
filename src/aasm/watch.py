@@ -210,7 +210,7 @@ def run(curated_dir: Path, state_path: Path, history_path: Path, today: date,
     """Watch the work item pages and, when `programme_url` is given, the work programme too. The rows read
     on the work programme are kept in their own file, beside the state of the pages."""
     standards = load_table(curated_dir, "standards")
-    state: dict = json.loads(state_path.read_text()) if state_path.exists() else {}
+    state: dict = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
     result = WatchResult()
     previous: dict[str, dict] = {}
     unreachable: dict[str, str] = {}  # wi_ref -> why the page could not be read
@@ -246,7 +246,9 @@ def run(curated_dir: Path, state_path: Path, history_path: Path, today: date,
         state[wi] = {"sha256": fp, "checked_at": today.isoformat(), "url": s["source_url"]}
     if programme_url:
         programme_state_path = programme_state_path or state_path.with_name("watch_programme.json")
-        seen: dict = json.loads(programme_state_path.read_text()) if programme_state_path.exists() else {}
+        seen: dict = {}
+        if programme_state_path.exists():
+            seen = json.loads(programme_state_path.read_text(encoding="utf-8"))
         _watch_programme(standards, seen, programme_url, today, get, notify, result, unreachable, absent)
         programme_state_path.parent.mkdir(parents=True, exist_ok=True)
         programme_state_path.write_text(json.dumps(seen, indent=2, sort_keys=True) + "\n", encoding="utf-8")

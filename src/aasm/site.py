@@ -283,10 +283,11 @@ def build(root: Path, out_dir: Path, today: date) -> Path:
               for status in STATUS_ORDER]
     judged_rows = [r for r in track if r["with_judged"] != r["shown"]]
     state_path = data / "watch_state.json"
-    watch = watch_summary(json.loads(state_path.read_text()) if state_path.exists() else {}, standards)
+    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+    watch = watch_summary(state, standards)
     days_old = (today - date.fromisoformat(data_as_of)).days
     lin_path = fetched / "lineage.json"
-    lineage = json.loads(lin_path.read_text()) if lin_path.exists() else None
+    lineage = json.loads(lin_path.read_text(encoding="utf-8")) if lin_path.exists() else None
 
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "data").mkdir(exist_ok=True)
@@ -306,7 +307,7 @@ def build(root: Path, out_dir: Path, today: date) -> Path:
         shutil.copy(quality, out_dir / "quality.md")
     if (STATIC / "fonts").exists():
         shutil.copytree(STATIC / "fonts", out_dir / "fonts", dirs_exist_ok=True)
-    (out_dir / ".nojekyll").write_text("")
+    (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=True)
     env.filters["dates"] = keep_dates
