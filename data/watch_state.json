@@ -21,7 +21,7 @@
   },
   "prEN 18229-3": {
     "checked_at": "2026-12-22",
-    "sha256": "615872a7f778a3c7ed93154eb6c000aa767b4810e9f1e604077fca52b9e8c4da",
+    "sha256": "723544a2e0a9d78605d8dba5e0916392442bd21175c6133e7f5d7b2f9353fa65",
     "url": "https://standards.cencenelec.eu/ords/f?p=205:110:::::FSP_PROJECT,FSP_LANG_ID:76986,25&cs=17E4F9ABCBAC14D2D4C9D36D274FAA1FB"
   },
   "prEN 18229-4": {
@@ -31,22 +31,22 @@
   },
   "prEN 18229-5": {
     "checked_at": "2026-12-22",
-    "sha256": "5ac029a35335aa38d73c9ae0aa6385055e93c122434b089f05e2565408b04399",
+    "sha256": "2b59936fa0e0bc724daac4c9e70c6cc125982d9ffdfdf0f2edd03eb07b80aecb",
     "url": "https://standards.cencenelec.eu/ords/f?p=205:110:::::FSP_PROJECT,FSP_LANG_ID:83968,25&cs=124FF52F5EF7AC5D775D83763E06A42B3"
   },
   "prEN 18229-6": {
     "checked_at": "2026-12-22",
-    "sha256": "89ef32b9a50638c6f864e3991bc9a4fa53bb3a664fc2b8a529177a8f593778df",
+    "sha256": "49103f1a902e233895d9780656ed80e5705293b907f3533ec107b2d3647eb77b",
     "url": "https://standards.cencenelec.eu/ords/f?p=205:110:::::FSP_PROJECT,FSP_LANG_ID:84357,25&cs=1B167381A7C1803FA72B8695973C3687A"
   },
   "prEN 18229-7": {
     "checked_at": "2026-12-22",
-    "sha256": "6e0d8d0825feda0fc73e989ea5d04aca30d82f805e7006d81ae524060757d325",
+    "sha256": "024d20b4513a88386fba3d1d50a4874fce70f84e2ca30e1e59af0e4ab7dba595",
     "url": "https://standards.cencenelec.eu/ords/f?p=205:110:::::FSP_PROJECT,FSP_LANG_ID:84358,25&cs=1DF937FC7BA9026B80165D9234A225E15"
   },
   "prEN 18229-8": {
     "checked_at": "2026-12-22",
-    "sha256": "6cab1578db481fe0ca4c116a20feea8d9166732475ceccf693c110b89c098859",
+    "sha256": "cb811f12e23a978db23b2340fb9603d7206fb04988a7080c44c97e37d5c5a9f3",
     "url": "https://standards.cencenelec.eu/ords/f?p=205:110:::::FSP_PROJECT,FSP_LANG_ID:79708,25&cs=1F22C53E33572EA17236E5EF8F9DE9DCD"
   },
   "prEN 18285": {

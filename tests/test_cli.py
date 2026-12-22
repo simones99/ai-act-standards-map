@@ -1,5 +1,9 @@
+import csv
 import shutil
 from pathlib import Path
+
+import pytest
+import requests
 
 from aasm import __version__
 from aasm.cli import main
@@ -20,7 +24,43 @@ def test_check_command_exit_code(curated_ok, curated_copy, capsys):
 def test_fetch_eurostat_offline(tmp_path):
     fixture = Path(__file__).parent / "fixtures" / "isoc_eb_ain2.json"
     assert main(["fetch-eurostat", "--out", str(tmp_path), "--from-file", str(fixture)]) == 0
-    assert (tmp_path / "adoption.csv").exists() and (tmp_path / "lineage.json").exists()
+    assert (tmp_path / "lineage.json").exists()
+    with (tmp_path / "adoption.csv").open(encoding="utf-8", newline="") as fh:
+        assert {r["geo"] for r in csv.DictReader(fh)} == {"EU27_2020", "IT"}  # those of the file, not GEOS
+
+
+def _eurostat_answers(monkeypatch, status=200, body=b"", exc=None):
+    """Replace the network under `requests`, so the real call and its status check run."""
+    def request(self, method, url, **kwargs):
+        if exc:
+            raise exc
+        resp = requests.Response()
+        resp.status_code, resp._content, resp.url = status, body, url
+        return resp
+
+    monkeypatch.setattr(requests.Session, "request", request)
+
+
+@pytest.mark.parametrize("answer, said", [
+    ({"exc": requests.ConnectionError("name not resolved")}, "name not resolved"),
+    ({"status": 503}, "503"),
+    ({"body": b"<html>maintenance</html>"}, "not JSON"),
+    ({"body": b'{"error": [{"status": 400, "label": "Invalid geo"}]}'}, "Invalid geo"),
+    ({"body": b"[]"}, "not the expected dataset"),
+])
+def test_fetch_eurostat_says_what_went_wrong_and_writes_nothing(answer, said, tmp_path, monkeypatch, capsys):
+    _eurostat_answers(monkeypatch, **answer)
+    assert main(["fetch-eurostat", "--out", str(tmp_path)]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("fetch-eurostat: ") and said in err
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_fetch_eurostat_says_that_the_saved_file_is_not_there(tmp_path, capsys):
+    args = ["fetch-eurostat", "--out", str(tmp_path), "--from-file", str(tmp_path / "absent.json")]
+    assert main(args) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("fetch-eurostat: ") and "absent.json" in err
 
 
 def test_derive_writes_two_files(curated_ok, tmp_path):

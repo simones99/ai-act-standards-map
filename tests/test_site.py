@@ -1,7 +1,10 @@
 import shutil
 from datetime import date
 
+from conftest import FIXTURES
+
 from aasm import __version__
+from aasm.eurostat import fetch_from_file
 from aasm.site import (
     anchor,
     build,
@@ -48,6 +51,14 @@ def test_build_writes_page_data_and_quality(tmp_path, curated_ok):
     assert (out / "data" / "standards.csv").exists()
     assert (out / "quality.md").exists()
     assert str(root) not in html  # no local absolute paths leak into the page
+
+
+def test_page_gives_the_lineage_that_fetch_eurostat_wrote(tmp_path, curated_ok):
+    root = _root(tmp_path, curated_ok)
+    lineage = fetch_from_file(root / "data" / "fetched", FIXTURES / "isoc_eb_ain2.json")
+    html = (build(root, tmp_path / "_site", date(2026, 10, 1)) / "index.html").read_text(encoding="utf-8")
+    line = next(part for part in html.split("<li>") if "Adoption data." in part)
+    assert f"{lineage['rows']} rows" in line and lineage["retrieved_at"] in line and lineage["sha256"] in line
 
 
 def test_csv_text_is_html_escaped(tmp_path, curated_ok):
