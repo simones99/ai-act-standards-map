@@ -75,10 +75,15 @@ def test_citation_after_as_of_counts_as_published_only():
     assert cov["R10"]["status"] == "published"
 
 
-def test_deliverable_with_empty_covers_does_not_break_or_count():
-    s = [std("Q", "D09", "60", "2026-01-01")]
-    cov = by_req(coverage_by_requirement(tables(s), date(2026, 10, 1)))
-    assert all(r["n_work_items"] == 0 for r in cov.values())
+def test_a_deliverable_counts_only_for_the_requirements_it_covers():
+    t = tables([std("Q", "D09", "60", "2026-01-01")])  # D09 covers nothing: its work item counts nowhere
+    counts = {k: (r["n_deliverables"], r["n_work_items"], r["status"])
+              for k, r in by_req(coverage_by_requirement(t, date(2026, 10, 1))).items()}
+    assert counts == {"R09": (1, 0, "uncovered"), "R10": (1, 0, "uncovered"), "R11": (0, 0, "uncovered")}
+    # the same work item counts as soon as D09 covers a requirement: the empty list was the only reason
+    t["request_deliverables"] = [dict(d, covers_req_ids=d["covers_req_ids"] or "R11") for d in DEL]
+    r11 = by_req(coverage_by_requirement(t, date(2026, 10, 1)))["R11"]
+    assert (r11["n_deliverables"], r11["n_work_items"], r11["status"]) == (1, 1, "published")
 
 
 def test_as_of_is_written_on_every_row():

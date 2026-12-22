@@ -5,7 +5,7 @@ from pathlib import Path
 
 from aasm.watch import append_history, fingerprint, names_work_item, open_issue, references_on_page, run
 
-PAGE = (Path(__file__).parent / "fixtures" / "page_a.html").read_text()
+PAGE = (Path(__file__).parent / "fixtures" / "page_a.html").read_text(encoding="utf-8")
 
 
 def test_fingerprint_ignores_scripts_and_whitespace():
@@ -25,7 +25,7 @@ def test_append_history_adds_only_changed_stages(tmp_path):
     assert append_history(hist, std, date(2026, 10, 8)) == 0
     std[0]["stage_code"] = "50"
     assert append_history(hist, std, date(2026, 10, 15)) == 1
-    rows = list(csv.DictReader(hist.open()))
+    rows = list(csv.DictReader(hist.open(encoding="utf-8")))
     assert [(r["wi_ref"], r["stage_code"], r["observed_at"]) for r in rows] == [
         ("prEN 1", "40", "2026-10-01"), ("prEN 2", "20", "2026-10-01"), ("prEN 1", "50", "2026-10-15")]
 
@@ -47,7 +47,7 @@ def test_run_records_state_and_reports_changes(curated_ok, tmp_path):
     first = run(curated_ok, state, hist, date(2026, 10, 1),
                 get=lambda url, timeout: Resp(PAGE), notify=notes.append)
     assert first.changed == [] and first.failed == [] and first.appended == 1
-    assert json.loads(state.read_text())["prEN 1"]["sha256"] == fingerprint(PAGE)
+    assert json.loads(state.read_text(encoding="utf-8"))["prEN 1"]["sha256"] == fingerprint(PAGE)
     second = run(curated_ok, state, hist, date(2026, 10, 8),
                  get=lambda url, timeout: Resp(PAGE.replace("40.20", "50.20")), notify=notes.append)
     assert second.changed == ["prEN 1"]
@@ -66,7 +66,9 @@ def test_run_does_not_report_a_page_where_only_the_dashes_changed(curated_ok, tm
 
 def test_run_keeps_going_after_a_failure_and_notifies_once(curated_copy, tmp_path):
     p = curated_copy / "standards.csv"
-    p.write_text(p.read_text() + "prEN 2,Other,D01,20,2026-01-01,,false,,https://standards.cencenelec.eu/x/2,2026-10-01,\n")
+    p.write_text(p.read_text(encoding="utf-8")
+                 + "prEN 2,Other,D01,20,2026-01-01,,false,,https://standards.cencenelec.eu/x/2,2026-10-01,\n",
+                 encoding="utf-8")
     notes = []
 
     def get(url, timeout):
@@ -75,7 +77,7 @@ def test_run_keeps_going_after_a_failure_and_notifies_once(curated_copy, tmp_pat
     res = run(curated_copy, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, 1),
               get=get, notify=notes.append)
     assert res.failed == ["prEN 2"] and res.changed == []
-    assert json.loads((tmp_path / "s.json").read_text()).keys() == {"prEN 1"}
+    assert json.loads((tmp_path / "s.json").read_text(encoding="utf-8")).keys() == {"prEN 1"}
     assert len(notes) == 1 and "failed" in notes[0][0].lower()
 
 
@@ -97,7 +99,7 @@ def test_notify_failure_is_reported_and_state_for_that_page_is_not_saved(curated
     state, hist = tmp_path / "state.json", tmp_path / "hist.csv"
     run(curated_ok, state, hist, date(2026, 10, 1),
         get=lambda url, timeout: Resp(PAGE), notify=lambda i: None)
-    old = json.loads(state.read_text())["prEN 1"]
+    old = json.loads(state.read_text(encoding="utf-8"))["prEN 1"]
 
     def boom(item):
         raise RuntimeError("gh failed")
@@ -105,7 +107,7 @@ def test_notify_failure_is_reported_and_state_for_that_page_is_not_saved(curated
     res = run(curated_ok, state, hist, date(2026, 10, 8),
               get=lambda url, timeout: Resp(PAGE.replace("40.20", "50.20")), notify=boom)
     assert res.changed == ["prEN 1"] and "prEN 1" in res.failed
-    assert json.loads(state.read_text())["prEN 1"] == old
+    assert json.loads(state.read_text(encoding="utf-8"))["prEN 1"] == old
 
 
 APEX_ERROR = ("<html><body><h1>Sorry, this page isn't available</h1><p>Session state protection violation: "
@@ -117,7 +119,8 @@ def test_run_marks_a_page_that_does_not_name_the_work_item_as_failed(curated_ok,
     res = run(curated_ok, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, 1),
               get=lambda url, timeout: Resp(APEX_ERROR), notify=notes.append)
     assert res.failed == ["prEN 1"] and res.changed == []
-    assert not (tmp_path / "s.json").exists() or "prEN 1" not in json.loads((tmp_path / "s.json").read_text())
+    state = tmp_path / "s.json"
+    assert not state.exists() or "prEN 1" not in json.loads(state.read_text(encoding="utf-8"))
     assert len(notes) == 1 and "does not name" in notes[0][1]
 
 
@@ -172,7 +175,8 @@ def test_a_page_that_names_another_reference_is_reported_with_the_reference_foun
     res = run(curated_ok, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, 1),
               get=lambda url, timeout: Resp(renumbered), notify=notes.append)
     assert res.failed == ["prEN 1"] and res.changed == []
-    assert not (tmp_path / "s.json").exists() or "prEN 1" not in json.loads((tmp_path / "s.json").read_text())
+    state = tmp_path / "s.json"
+    assert not state.exists() or "prEN 1" not in json.loads(state.read_text(encoding="utf-8"))
     title, body = notes[0]
     assert len(notes) == 1 and "failed" in title.lower()
     assert "- `prEN 1`: the page names prEN 7-2" in body
@@ -200,7 +204,9 @@ def test_an_error_page_served_with_200_is_reported_with_the_unreachable_pages(cu
 
 def test_one_issue_keeps_the_two_kinds_of_failure_apart(curated_copy, tmp_path):
     p = curated_copy / "standards.csv"
-    p.write_text(p.read_text() + "prEN 2,Other,D01,20,2026-01-01,,false,,https://standards.cencenelec.eu/x/2,2026-10-01,\n")
+    p.write_text(p.read_text(encoding="utf-8")
+                 + "prEN 2,Other,D01,20,2026-01-01,,false,,https://standards.cencenelec.eu/x/2,2026-10-01,\n",
+                 encoding="utf-8")
     notes = []
 
     def get(url, timeout):
@@ -246,7 +252,7 @@ def _with_programme(curated, tmp_path, rows=ROW_1, programme=PROGRAMME_PAGE, not
 
 
 def _seen(tmp_path):
-    return json.loads((tmp_path / "watch_programme.json").read_text())
+    return json.loads((tmp_path / "watch_programme.json").read_text(encoding="utf-8"))
 
 
 def test_a_work_programme_row_that_matches_the_curated_table_opens_no_issue(curated_copy, tmp_path):
@@ -319,7 +325,7 @@ def test_an_unreachable_work_programme_fails_the_run_and_the_pages_are_still_wat
     title, body = notes[0]
     assert len(notes) == 1 and "1 page(s) failed" in title
     assert "could not be fetched" in body and "- `JTC 21 work programme`: HTTP 503" in body
-    assert "prEN 1" in json.loads((tmp_path / "s.json").read_text())
+    assert "prEN 1" in json.loads((tmp_path / "s.json").read_text(encoding="utf-8"))
 
 
 def test_an_error_page_in_place_of_the_work_programme_does_not_erase_what_was_read(curated_copy, tmp_path):

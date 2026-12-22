@@ -12,6 +12,10 @@ STALE_DAYS = 90
 PERIMETER = "Articles 8–15"
 
 
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
+
+
 def quality_note(tables: dict[str, Rows], lineage: dict | None, coverage: list[dict], history: list[dict],
                  state: dict, today: date) -> str:
     req, dlv, std = tables["requirements"], tables["request_deliverables"], tables["standards"]
@@ -27,8 +31,17 @@ def quality_note(tables: dict[str, Rows], lineage: dict | None, coverage: list[d
     no_wi = [d["deliverable_id"] for d in dlv if d["deliverable_id"] not in with_wi]
     covered_reqs = {r for d in dlv for r in d["covers_req_ids"].split("|") if r}
     no_dlv = [r["req_id"] for r in req if r["req_id"] not in covered_reqs]
-    eurostat = (f"{lineage['rows']} rows retrieved {lineage['retrieved_at']}, Eurostat last update "
-                f"{lineage.get('eurostat_updated')}") if lineage else "Eurostat: not fetched"
+    eurostat = (f"{_count(lineage['rows'], 'row')} retrieved {lineage['retrieved_at']}, Eurostat last update "
+                f"{lineage.get('eurostat_updated')}") if lineage else "not fetched"
+    # without the derived file the counts would be 0, which reads as "nothing is covered"
+    coverage_line = "- Coverage not computed: run `aasm derive`, then `aasm report`."
+    if coverage:
+        coverage_line = (
+            f"- {covered} of {len(req)} requirements are covered by at least one work item linked by a "
+            f"public source at {today.isoformat()}; {with_judged} of {len(req)} counting the links that "
+            "rest on this project's judgement.")
+    curated = [row for rows in tables.values() for row in rows]
+    with_source = [row for row in curated if row["source_url"].startswith("https://")]
     lines = [
         f"# Quality note ({today.isoformat()})",
         "",
@@ -36,17 +49,15 @@ def quality_note(tables: dict[str, Rows], lineage: dict | None, coverage: list[d
         "",
         "## Relevance",
         f"- Perimeter: high-risk AI systems, {PERIMETER} of Regulation (EU) 2024/1689; "
-        f"{len(req)} requirements, {len(dlv)} deliverables of standardisation request M/593, "
-        f"{len(std)} work items.",
-        f"- {covered} of {len(req)} requirements are covered by at least one work item linked by a "
-        f"public source at {today.isoformat()}; {with_judged} of {len(req)} counting the links that "
-        "rest on this project's judgement.",
+        f"{_count(len(req), 'requirement')}, {_count(len(dlv), 'deliverable')} of standardisation request "
+        f"M/593, {_count(len(std), 'work item')}.",
+        coverage_line,
         "",
         "## Accuracy",
         f"- Work-item rows whose link to a deliverable is a judgement: {judged} of {len(std)}; "
         f"rows with other caveats: {noted - judged}. Each note says which.",
-        "- Every row has a public `source_url`; no standard text is reproduced. "
-        "The project describes, it does not interpret.",
+        f"- {len(with_source)} of {len(curated)} curated rows have a public `source_url`; "
+        "no standard text is reproduced. The project describes, it does not interpret.",
         "",
         "## Timeliness",
         f"- Latest `retrieved_at` on work items: {latest}; rows older than {STALE_DAYS} days: {stale}.",
@@ -74,11 +85,11 @@ def _read_csv(path: Path) -> list[dict]:
 def write(root: Path, today: date) -> Path:
     tables = load_all(root / "data" / "curated")
     lin_path = root / "data" / "fetched" / "lineage.json"
-    lineage = json.loads(lin_path.read_text()) if lin_path.exists() else None
+    lineage = json.loads(lin_path.read_text(encoding="utf-8")) if lin_path.exists() else None
     coverage = _read_csv(root / "data" / "derived" / "coverage_by_requirement.csv")
     history = _read_csv(root / "data" / "derived" / "standards_history.csv")
     state_path = root / "data" / "watch_state.json"
-    state = json.loads(state_path.read_text()) if state_path.exists() else {}
+    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
     out = root / "docs" / "quality.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(quality_note(tables, lineage, coverage, history, state, today), encoding="utf-8")

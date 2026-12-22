@@ -28,20 +28,21 @@ def _root(tmp_path, curated_ok):
         "req_id,article,title,as_of,n_deliverables,n_work_items,n_at_enquiry_or_later,n_published,n_harmonised,"
         "n_judged,status,status_with_judged\n"
         "R09,9,Risk management system,2026-10-01,1,1,1,0,0,0,in_progress,in_progress\n"
-        "R10,10,Data and data governance,2026-10-01,1,0,0,0,0,0,uncovered,uncovered\n")
+        "R10,10,Data and data governance,2026-10-01,1,0,0,0,0,0,uncovered,uncovered\n", encoding="utf-8")
     (root / "data" / "derived" / "timeline.csv").write_text(
         "wi_ref,title,deliverable_id,stage_code,stage_name,stage_date,target_pub_date,deadline_id,"
         "deadline_date,days_target_to_deadline,late_vs_deadline\n"
-        "prEN 1,Risk management,D01,40,enquiry,2026-03-01,2026-12-01,HR_ANNEX3,2026-08-02,-121,true\n")
+        "prEN 1,Risk management,D01,40,enquiry,2026-03-01,2026-12-01,HR_ANNEX3,2026-08-02,-121,true\n",
+        encoding="utf-8")
     (root / "docs").mkdir()
-    (root / "docs" / "quality.md").write_text("# Quality note\n")
+    (root / "docs" / "quality.md").write_text("# Quality note\n", encoding="utf-8")
     return root
 
 
 def test_build_writes_page_data_and_quality(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
     out = build(root, tmp_path / "_site", date(2026, 10, 1))
-    html = (out / "index.html").read_text()
+    html = (out / "index.html").read_text(encoding="utf-8")
     assert "<title>AI Act standards map</title>" in html
     assert "prEN 1" in html and "Risk management system" in html
     assert "2026-10-01" in html
@@ -75,24 +76,24 @@ def test_csv_text_is_html_escaped(tmp_path, curated_ok):
         writer = csv.DictWriter(fh, fieldnames=columns)
         writer.writeheader()
         writer.writerows(rows)
-    html = (build(root, tmp_path / "_site", date(2026, 10, 1)) / "index.html").read_text()
+    html = (build(root, tmp_path / "_site", date(2026, 10, 1)) / "index.html").read_text(encoding="utf-8")
     assert "A&lt;b&gt;&amp;" in html
     assert "A<b>" not in html
 
 
 def test_page_links_only_the_data_files_that_were_copied(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)  # no standards_history.csv, no adoption.csv
-    html = (build(root, tmp_path / "_site", date(2026, 10, 1)) / "index.html").read_text()
+    html = (build(root, tmp_path / "_site", date(2026, 10, 1)) / "index.html").read_text(encoding="utf-8")
     assert 'href="data/timeline.csv"' in html
     assert "standards_history.csv" not in html and "adoption.csv" not in html
 
 
 def test_page_links_history_and_adoption_when_they_exist(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
-    (root / "data" / "derived" / "standards_history.csv").write_text("wi_ref\n")
+    (root / "data" / "derived" / "standards_history.csv").write_text("wi_ref\n", encoding="utf-8")
     (root / "data" / "fetched").mkdir()
-    (root / "data" / "fetched" / "adoption.csv").write_text("geo\n")
-    html = (build(root, tmp_path / "_site", date(2026, 10, 1)) / "index.html").read_text()
+    (root / "data" / "fetched" / "adoption.csv").write_text("geo\n", encoding="utf-8")
+    html = (build(root, tmp_path / "_site", date(2026, 10, 1)) / "index.html").read_text(encoding="utf-8")
     assert 'href="data/standards_history.csv"' in html and 'href="data/adoption.csv"' in html
 
 
@@ -116,8 +117,9 @@ def test_timeline_by_item_gives_one_row_per_work_item_with_its_days_to_each_dead
 def _two_deadline_root(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
     path = root / "data" / "derived" / "timeline.csv"
-    path.write_text(path.read_text() + "prEN 1,Risk management,D01,40,enquiry,2026-03-01,2026-12-01,"
-                                       "HR_ANNEX1,2027-08-02,244,false\n")
+    path.write_text(path.read_text(encoding="utf-8")
+                    + "prEN 1,Risk management,D01,40,enquiry,2026-03-01,2026-12-01,"
+                                       "HR_ANNEX1,2027-08-02,244,false\n", encoding="utf-8")
     return root
 
 
@@ -144,7 +146,7 @@ def _html(tmp_path, curated_ok, root=None):
     root = root or _root(tmp_path, curated_ok)
     _restatus(root)
     out = build(root, tmp_path / "_site", date(2026, 10, 1))
-    return out, (out / "index.html").read_text()
+    return out, (out / "index.html").read_text(encoding="utf-8")
 
 
 def test_fonts_are_served_from_the_site_itself(tmp_path, curated_ok):
@@ -165,8 +167,8 @@ def _judged_root(tmp_path, curated_ok):
     """Article 10 is covered only through D09, whose link to it is recorded as judged."""
     root = _root(tmp_path, curated_ok)
     p = root / "data" / "curated" / "request_deliverables.csv"
-    assert JUDGED[0] in p.read_text()
-    p.write_text(p.read_text().replace(*JUDGED))
+    assert JUDGED[0] in p.read_text(encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8").replace(*JUDGED), encoding="utf-8")
     return root
 
 
@@ -353,8 +355,8 @@ def test_the_judgement_is_explained_once_under_the_track_and_pointed_to_from_abo
 
 def _standard(root, old, new):
     p = root / "data" / "curated" / "standards.csv"
-    assert old in p.read_text()
-    p.write_text(p.read_text().replace(old, new))
+    assert old in p.read_text(encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
     return root
 
 
@@ -387,8 +389,8 @@ def test_a_cited_standard_shows_the_date_of_its_citation(tmp_path, curated_ok):
 def test_a_requirement_with_no_deliverable_says_so_beside_its_status(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
     p = root / "data" / "derived" / "coverage_by_requirement.csv"
-    p.write_text(p.read_text().replace("2026-10-01,1,0,0,0,0,0,uncovered",
-                                       "2026-10-01,0,0,0,0,0,0,uncovered"))
+    p.write_text(p.read_text(encoding="utf-8").replace("2026-10-01,1,0,0,0,0,0,uncovered",
+                                       "2026-10-01,0,0,0,0,0,0,uncovered"), encoding="utf-8")
     _, html = _html(tmp_path, curated_ok, root)
     assert html.count("no deliverable in the request") == 2  # in the strip and in the track
     assert '<b>Art. 9</b> <span class="t">Risk management system</span> <span>in progress</span>' in html
@@ -425,8 +427,9 @@ def test_timeline_table_names_the_article_and_the_step_of_each_work_item(tmp_pat
 def test_sources_checked_is_a_range_when_work_items_were_checked_on_several_days(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
     p = root / "data" / "curated" / "standards.csv"
-    p.write_text(p.read_text() + "prEN 2,Data,D01,20,2026-03-01,,false,,https://standards.cencenelec.eu/x/2,"
-                                 "2026-09-15,sourced,\n")
+    p.write_text(p.read_text(encoding="utf-8")
+                 + "prEN 2,Data,D01,20,2026-03-01,,false,,https://standards.cencenelec.eu/x/2,"
+                                 "2026-09-15,sourced,\n", encoding="utf-8")
     _, html = _html(tmp_path, curated_ok, root)
     assert "<dt>Sources checked</dt><dd>2026-09-15 to 2026-10-01</dd>" in html
 
@@ -440,8 +443,9 @@ def test_footer_is_a_page_landmark_outside_main(tmp_path, curated_ok):
 def test_a_note_on_a_deliverable_alone_does_not_make_its_requirement_a_judged_link(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
     p = root / "data" / "curated" / "request_deliverables.csv"
-    assert NOTED[0] in p.read_text()
-    p.write_text(p.read_text().replace(*NOTED))  # D09 covers Article 10 and has a note, but is sourced
+    assert NOTED[0] in p.read_text(encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8").replace(*NOTED),
+                 encoding="utf-8")  # D09 covers Article 10 and has a note, but is sourced
     _, html = _html(tmp_path, curated_ok, root)
     assert "A judgement, not a sourced fact." not in html and "judged link" not in html
 
@@ -507,15 +511,16 @@ def test_timeline_key_names_only_the_states_drawn(tmp_path, curated_ok):
 def test_a_work_item_under_a_deliverable_that_covers_no_requirement_is_flagged(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
     path = root / "data" / "derived" / "timeline.csv"
-    path.write_text(path.read_text() + "prEN 9,Quality,D09,20,preparatory,2026-03-01,2026-12-01,"
-                                       "HR_ANNEX3,2026-08-02,-121,true\n")
+    path.write_text(path.read_text(encoding="utf-8")
+                    + "prEN 9,Quality,D09,20,preparatory,2026-03-01,2026-12-01,"
+                                       "HR_ANNEX3,2026-08-02,-121,true\n", encoding="utf-8")
     _, html = _html(tmp_path, curated_ok, root)
     assert html.count("no Article 8–15 requirement") == 2  # beside the plot and in the full table
 
 
 def test_header_tells_the_data_date_from_the_source_check_and_the_build(tmp_path, curated_ok):
     out = build(_root(tmp_path, curated_ok), tmp_path / "_site", date(2026, 10, 5))
-    html = (out / "index.html").read_text()
+    html = (out / "index.html").read_text(encoding="utf-8")
     assert "<dt>Data as of</dt><dd>2026-10-01</dd>" in html
     assert "<dt>Sources checked</dt><dd>2026-10-01</dd>" in html
     assert f"<dt>Version</dt><dd>{__version__}, built 2026-10-05</dd>" in html
@@ -557,8 +562,9 @@ def test_a_judged_work_item_is_ringed_in_the_plot_and_named_so_in_both_timeline_
 def test_a_work_item_under_a_judged_deliverable_is_judged_in_the_timeline(tmp_path, curated_ok):
     root = _judged_root(tmp_path, curated_ok)
     path = root / "data" / "derived" / "timeline.csv"
-    path.write_text(path.read_text() + "prEN 9,Quality,D09,20,preparatory,2026-03-01,2026-12-01,"
-                                       "HR_ANNEX3,2026-08-02,-121,true\n")
+    path.write_text(path.read_text(encoding="utf-8")
+                    + "prEN 9,Quality,D09,20,preparatory,2026-03-01,2026-12-01,"
+                                       "HR_ANNEX3,2026-08-02,-121,true\n", encoding="utf-8")
     _, html = _html(tmp_path, curated_ok, root)
     assert html.count('class="pt judged"') == 1  # prEN 9 only; prEN 1 is sourced
 
@@ -618,8 +624,9 @@ def test_timeline_colours_are_not_status_colours(tmp_path, curated_ok):
 def _passed_root(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
     path = root / "data" / "derived" / "timeline.csv"
-    path.write_text(path.read_text().replace("2026-12-01,HR_ANNEX3,2026-08-02,-121,true",
-                                             "2026-09-01,HR_ANNEX3,2026-08-02,,target_passed"))
+    path.write_text(path.read_text(encoding="utf-8").replace("2026-12-01,HR_ANNEX3,2026-08-02,-121,true",
+                                             "2026-09-01,HR_ANNEX3,2026-08-02,,target_passed"),
+                                             encoding="utf-8")
     return root
 
 
@@ -632,7 +639,8 @@ def test_a_passed_target_says_how_many_days_ago_it_passed(tmp_path, curated_ok):
 def test_a_published_work_item_says_so_beside_its_days(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
     path = root / "data" / "derived" / "timeline.csv"
-    path.write_text(path.read_text().replace(",40,enquiry,", ",60,publication,"))
+    path.write_text(path.read_text(encoding="utf-8").replace(",40,enquiry,", ",60,publication,"),
+                    encoding="utf-8")
     _, html = _html(tmp_path, curated_ok, root)
     assert '<td class="num late">-121<span class="sub">published</span></td>' in html
 
@@ -784,10 +792,11 @@ def test_every_row_of_the_full_tables_can_be_reported(tmp_path, curated_ok):
 
 def test_a_stale_page_says_so_at_build_and_a_fresh_one_keeps_the_notice_hidden(tmp_path, curated_ok):
     out = build(_root(tmp_path, curated_ok), tmp_path / "_site", date(2026, 10, 20))
-    stale = (out / "index.html").read_text()
+    stale = (out / "index.html").read_text(encoding="utf-8")
     assert '<p class="stale" id="stale" data-as-of="2026-10-01">' in stale and "<span>19</span> days" in stale
     out = build(_root(tmp_path / "fresh", curated_ok), tmp_path / "_site2", date(2026, 10, 5))
-    assert '<p class="stale" id="stale" data-as-of="2026-10-01" hidden>' in (out / "index.html").read_text()
+    html = (out / "index.html").read_text(encoding="utf-8")
+    assert '<p class="stale" id="stale" data-as-of="2026-10-01" hidden>' in html
 
 
 def test_watch_summary_names_the_pages_not_reached_at_the_last_check():
@@ -800,7 +809,8 @@ def test_watch_summary_names_the_pages_not_reached_at_the_last_check():
 def test_page_says_how_many_pages_answered_the_last_check(tmp_path, curated_ok):
     import json
     root = _root(tmp_path, curated_ok)
-    (root / "data" / "watch_state.json").write_text(json.dumps({"prEN 1": {"checked_at": "2026-10-01"}}))
+    (root / "data" / "watch_state.json").write_text(json.dumps({"prEN 1": {"checked_at": "2026-10-01"}}),
+                                                    encoding="utf-8")
     _, html = _html(tmp_path, curated_ok, root)
     assert "<dt>Pages watched</dt><dd>1, all reached on 2026-10-01</dd>" in html
 
@@ -893,8 +903,8 @@ def _cited_judged_root(tmp_path, curated_ok):
     root = _standard(_root(tmp_path, curated_ok), ",40,2026-03-01,2026-12-01,false,,",
                      ",60,2026-03-01,2026-12-01,true,2026-09-01,")
     cov = root / "data" / "derived" / "coverage_by_requirement.csv"
-    cov.write_text(cov.read_text().replace("2026-10-01,1,1,1,0,0,0,in_progress,in_progress",
-                                           "2026-10-01,1,1,1,1,1,0,harmonised,harmonised"))
+    cov.write_text(cov.read_text(encoding="utf-8").replace("2026-10-01,1,1,1,0,0,0,in_progress,in_progress",
+                                           "2026-10-01,1,1,1,1,1,0,harmonised,harmonised"), encoding="utf-8")
     return _standard(root, ",sourced,", ",judged,Read as risk management.")
 
 
@@ -908,8 +918,9 @@ def test_a_judged_status_names_its_standard_and_date_in_the_strip_and_the_track(
 def test_a_judged_link_that_changes_nothing_is_said_with_also(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
     p = root / "data" / "curated" / "standards.csv"
-    p.write_text(p.read_text() + "prEN 2,Data,D01,20,2026-03-01,2027-01-01,false,,"
-                                 "https://standards.cencenelec.eu/x/2,2026-10-01,judged,Read as risk.\n")
+    p.write_text(p.read_text(encoding="utf-8") + "prEN 2,Data,D01,20,2026-03-01,2027-01-01,false,,"
+                                 "https://standards.cencenelec.eu/x/2,2026-10-01,judged,Read as risk.\n",
+                                 encoding="utf-8")
     _, html = _html(tmp_path, curated_ok, root)
     assert '<span class="judge">in progress also by a judged link</span>' in html
 
@@ -975,7 +986,7 @@ def test_the_row_link_says_it_copies_and_a_landed_row_is_framed_in_every_cell(tm
 
 def test_the_stale_notice_says_what_it_means_for_the_data(tmp_path, curated_ok):
     out = build(_root(tmp_path, curated_ok), tmp_path / "_site", date(2026, 10, 20))
-    html = (out / "index.html").read_text()
+    html = (out / "index.html").read_text(encoding="utf-8")
     assert "a step reached since then is not shown yet" in html
 
 
@@ -1041,9 +1052,10 @@ def test_each_step_is_defined_from_a_public_cen_page_that_it_links(tmp_path, cur
 def test_the_page_shows_the_two_statuses_of_the_coverage_file_without_recomputing_them(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
     p = root / "data" / "derived" / "coverage_by_requirement.csv"
-    assert "0,uncovered,uncovered" in p.read_text()
-    p.write_text(p.read_text().replace("0,uncovered,uncovered", "0,published,harmonised"))
-    html = (build(root, tmp_path / "_site", date(2026, 10, 1)) / "index.html").read_text()
+    assert "0,uncovered,uncovered" in p.read_text(encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8").replace("0,uncovered,uncovered", "0,published,harmonised"),
+                 encoding="utf-8")
+    html = (build(root, tmp_path / "_site", date(2026, 10, 1)) / "index.html").read_text(encoding="utf-8")
     assert '<b>Art. 10</b> <span class="t">Data and data governance</span> <span>published</span>' in html
     assert "Through a judged link: Art. 10 harmonised." in html
 
@@ -1051,11 +1063,14 @@ def test_the_page_shows_the_two_statuses_of_the_coverage_file_without_recomputin
 def test_a_sourced_work_item_keeps_its_mark_beside_a_judged_deliverable(tmp_path, curated_ok):
     root = _root(tmp_path, curated_ok)
     p = root / "data" / "curated" / "request_deliverables.csv"
-    assert JUDGED[0] in p.read_text()
-    p.write_text(p.read_text().replace(JUDGED[0], f",R09,{MANDATE},judged,Outside"))
+    assert JUDGED[0] in p.read_text(encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8").replace(JUDGED[0], f",R09,{MANDATE},judged,Outside"),
+                 encoding="utf-8")
     p = root / "data" / "curated" / "standards.csv"
-    p.write_text(p.read_text() + "EN 9,Quality management,D09,60,2026-03-01,2026-03-01,false,,"
-                                 "https://standards.cencenelec.eu/x/9,2026-10-01,sourced,\n")
+    p.write_text(p.read_text(encoding="utf-8")
+                 + "EN 9,Quality management,D09,60,2026-03-01,2026-03-01,false,,"
+                                 "https://standards.cencenelec.eu/x/9,2026-10-01,sourced,\n",
+                                 encoding="utf-8")
     _, html = _html(tmp_path, curated_ok, root)
     assert '<span class="wi"><a href="https://standards.cencenelec.eu/x/1">prEN 1</a>' in html
     assert '<span class="wi judged"><a href="https://standards.cencenelec.eu/x/9">EN 9</a>' in html

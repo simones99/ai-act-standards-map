@@ -26,7 +26,27 @@ def test_quality_note_flags_stale_rows_and_missing_lineage(curated_ok):
     tables = load_all(curated_ok)
     note = quality_note(tables, None, [], history=[], state={}, today=date(2027, 2, 1))
     assert "older than 90 days: 1" in note
-    assert "Eurostat: not fetched" in note
+    assert "- Adoption data: not fetched." in note
+
+
+def test_quality_note_says_when_the_coverage_was_not_derived_instead_of_counting_zero(curated_ok):
+    note = quality_note(load_all(curated_ok), None, [], history=[], state={}, today=date(2026, 10, 1))
+    assert "- Coverage not computed: run `aasm derive`, then `aasm report`." in note
+    assert "0 of 2" not in note
+
+
+def test_quality_note_counts_the_rows_with_a_public_source(curated_ok):
+    tables = load_all(curated_ok)
+    tables["deadlines"] = [dict(tables["deadlines"][0], source_url="")]
+    note = quality_note(tables, None, [], history=[], state={}, today=date(2026, 10, 1))
+    assert "- 6 of 7 curated rows have a public `source_url`;" in note  # the fixture has 7 rows
+
+
+def test_quality_note_counts_one_in_the_singular(curated_ok):
+    lineage = {"retrieved_at": "2026-10-01T06:00:00Z", "rows": 1, "eurostat_updated": "2026-06-15"}
+    note = quality_note(load_all(curated_ok), lineage, [], history=[], state={}, today=date(2026, 10, 1))
+    assert "2 deliverables of standardisation request M/593, 1 work item." in note
+    assert "1 row retrieved" in note
 
 
 def test_quality_note_lists_deliverables_without_work_items(curated_ok):
