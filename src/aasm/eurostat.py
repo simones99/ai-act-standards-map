@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from itertools import product
 from pathlib import Path
@@ -18,6 +19,12 @@ UNIT = "PC_ENT"           # % of enterprises
 SIZE = "GE10"             # 10 employees or more
 GEOS = ["EU27_2020", "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "EL", "ES", "FI", "FR", "HR", "HU",
         "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK"]
+# every sector and aggregate the table has; if Eurostat drops or renames one, change it here
+NACE = ["C", "C-E", "C-F", "C10-C12", "C10-C18", "C10-S951_X_K", "C13-C15", "C16-C18", "C19", "C19-C23",
+        "C20", "C21", "C22_C23", "C24_C25", "C26", "C26-C33", "C27", "C27_C28", "C28", "C29_C30", "C31-C33",
+        "D", "D35", "D_E", "E", "F", "G", "G45", "G45-S951_X_K", "G46", "G47", "H", "I", "I55", "ICT", "J",
+        "J58-J60", "J61", "J62_J63", "L", "L68", "L_M", "M", "M69-M71", "M72", "M73-M75", "N",
+        "N77-N82_X_N79", "N79", "S951"]
 ADOPTION_COLUMNS = ("nace_r2", "geo", "year", "value", "flag")
 
 
@@ -57,7 +64,9 @@ def decode_jsonstat(js: dict) -> list[dict]:
     return rows
 
 
-def to_adoption_rows(js: dict, geos: list[str]) -> list[dict]:
+def to_adoption_rows(js: dict, geos: list[str], nace: Sequence[str] = ()) -> list[dict]:
+    """The adoption indicator in percent for `geos`. A geo, or a sector of `nace`, that the response does
+    not have raises ValueError: a shorter table must not pass for a new one."""
     for dim, wanted in (("geo", geos), ("indic_is", [INDICATOR]), ("unit", [UNIT])):
         present = set(js["dimension"][dim]["category"]["index"])
         missing = sorted(set(wanted) - present)
@@ -69,16 +78,23 @@ def to_adoption_rows(js: dict, geos: list[str]) -> list[dict]:
             continue
         out.append({"nace_r2": r["nace_r2"], "geo": r["geo"], "year": r["time"],
                     "value": None if r["value"] is None else round(float(r["value"]), 1), "flag": r["flag"]})
+    # on the rows, not on the index: a sector can be listed and have no cell
+    missing = sorted(set(nace) - {r["nace_r2"] for r in out})
+    if missing:
+        raise ValueError(f"{TABLE}: requested nace_r2 not in response: {', '.join(missing)}")
     out.sort(key=lambda r: (r["nace_r2"], r["geo"], r["year"]))
     return out
 
 
-def fetch(out_dir: Path, geos: list[str] = GEOS, get=requests.get) -> dict:
+def fetch(out_dir: Path, geos: list[str] = GEOS, get=requests.get, nace: Sequence[str] = NACE,
+          source_file: str | None = None) -> dict:
+    """Write adoption.csv and lineage.json. With `source_file` the bytes come from a saved response: the
+    lineage names the file instead of a URL, and `retrieved_at` is when the file was read."""
     url = build_url(geos)
     resp = get(url, timeout=60)
     resp.raise_for_status()
     raw: bytes = resp.content
-    rows = to_adoption_rows(json.loads(raw), geos)
+    rows = to_adoption_rows(json.loads(raw), geos, nace)
     out_dir.mkdir(parents=True, exist_ok=True)
     with (out_dir / "adoption.csv").open("w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=ADOPTION_COLUMNS, lineterminator="\n")
@@ -87,7 +103,8 @@ def fetch(out_dir: Path, geos: list[str] = GEOS, get=requests.get) -> dict:
             w.writerow({**r, "value": "" if r["value"] is None else r["value"]})
     lineage = {
         "table": TABLE,
-        "url": url,
+        "url": None if source_file else url,
+        **({"source_file": source_file} if source_file else {}),
         "retrieved_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "sha256": hashlib.sha256(raw).hexdigest(),
         "bytes": len(raw),
@@ -102,7 +119,8 @@ def fetch(out_dir: Path, geos: list[str] = GEOS, get=requests.get) -> dict:
 def fetch_from_file(out_dir: Path, path: Path, geos: list[str] | None = None) -> dict:
     """Offline mode for tests and CI: read a saved JSON-stat response instead of calling the API.
 
-    Without `geos`, every geo in the saved file is kept (it may cover fewer countries than GEOS).
+    Without `geos`, every geo in the saved file is kept (it may cover fewer countries than GEOS), and so is
+    every sector (it may have fewer than NACE).
     """
     raw = path.read_bytes()
     if geos is None:
@@ -115,4 +133,4 @@ def fetch_from_file(out_dir: Path, path: Path, geos: list[str] | None = None) ->
         def raise_for_status(self):
             pass
 
-    return fetch(out_dir, geos, get=lambda url, timeout: _Resp())
+    return fetch(out_dir, geos, get=lambda url, timeout: _Resp(), nace=(), source_file=path.name)

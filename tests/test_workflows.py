@@ -15,3 +15,12 @@ def _job(workflow: str, name: str) -> str:
 def test_publish_runs_only_when_switched_on():
     # a gate on github.event.repository.private is open when the event payload has no repository object
     assert "if: ${{ vars.PUBLISH_PAGES == 'true' }}" in _job("weekly.yml", "publish")
+
+
+def test_a_eurostat_failure_does_not_stop_the_watch_and_still_shows_as_a_failed_run():
+    update = _job("weekly.yml", "update")
+    fetch = update[update.index("- name: Fetch Eurostat"):update.index("- name: Watch the public pages")]
+    assert "id: eurostat" in fetch and "continue-on-error: true" in fetch
+    assert "eurostat: ${{ steps.eurostat.outcome }}" in update  # outcome: the result before continue-on-error
+    status = _job("weekly.yml", "eurostat-status")
+    assert "if: ${{ needs.update.outputs.eurostat == 'failure' }}" in status and "exit 1" in status

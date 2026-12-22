@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       watch: ${{ steps.watch.outcome }}
+      eurostat: ${{ steps.eurostat.outcome }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -31,7 +32,9 @@ jobs:
       - run: pytest -q
       - run: aasm check
       - name: Fetch Eurostat adoption data
+        id: eurostat
         run: aasm fetch-eurostat
+        continue-on-error: true   # the last good adoption.csv stays; eurostat-status reports it
       - name: Watch the public pages of the work items
         id: watch
         env:
@@ -63,6 +66,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "watch-standards reported failed pages; see the needs-review issue, or the update job log if no issue exists" && exit 1
+
+  eurostat-status:
+    needs: update
+    if: ${{ needs.update.outputs.eurostat == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "fetch-eurostat failed, the adoption data of the last good run were kept; the reason is in the update job log" && exit 1
 
   publish:
     needs: update

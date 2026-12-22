@@ -23,6 +23,8 @@ HISTORY_COLUMNS = ("wi_ref", "stage_code", "observed_at")
 _SCRIPT_STYLE = re.compile(r"<(script|style)\b.*?</\1>", re.S | re.I)
 _TAGS = re.compile(r"<[^>]+>")
 _WS = re.compile(r"\s+")
+# hyphens, dashes and the minus sign: CEN swaps one for another in a title without changing the work item
+_HYPHENS = re.compile(r"[\u2010-\u2015\u2212\ufe63\uff0d]")
 _DRAFT_PREFIX = re.compile(r"^f?pr", re.I)
 # a standard reference as CEN writes it: "prEN 18229-1", "FprEN 18228", "EN 18286:2026",
 # "EN ISO/IEC 22989:2023"
@@ -39,7 +41,7 @@ class NamesAnotherReference(Exception):
 
 def _text(page: str) -> str:
     text = _SCRIPT_STYLE.sub(" ", page)
-    text = html.unescape(_TAGS.sub(" ", text))
+    text = _HYPHENS.sub("-", html.unescape(_TAGS.sub(" ", text)))
     return _WS.sub(" ", text).strip()
 
 

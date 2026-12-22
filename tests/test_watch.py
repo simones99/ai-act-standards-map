@@ -54,6 +54,16 @@ def test_run_records_state_and_reports_changes(curated_ok, tmp_path):
     assert len(notes) == 1 and "prEN 1" in notes[0][0]
 
 
+def test_run_does_not_report_a_page_where_only_the_dashes_changed(curated_ok, tmp_path):
+    notes = []
+    before = PAGE.replace("</body>", "<p>AI \u2013 Part 1</p></body>")
+    assert before != PAGE
+    for day, page in ((1, before), (8, before.replace("\u2013", "-"))):
+        res = run(curated_ok, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, day),
+                  get=lambda url, timeout, page=page: Resp(page), notify=notes.append)
+    assert res.changed == [] and res.failed == [] and notes == []
+
+
 def test_run_keeps_going_after_a_failure_and_notifies_once(curated_copy, tmp_path):
     p = curated_copy / "standards.csv"
     p.write_text(p.read_text() + "prEN 2,Other,D01,20,2026-01-01,,false,,https://standards.cencenelec.eu/x/2,2026-10-01,\n")
@@ -125,6 +135,12 @@ def test_notify_failure_is_printed_to_stderr(curated_ok, tmp_path, capsys):
     run(curated_ok, tmp_path / "s.json", tmp_path / "h.csv", date(2026, 10, 1),
         get=lambda url, timeout: Resp(APEX_ERROR), notify=boom)
     assert "gh failed: missing label" in capsys.readouterr().err
+
+
+def test_a_reference_written_with_another_hyphen_still_names_the_work_item():
+    for sign in ("\u2010", "\u2011", "\u2013", "\u2212"):  # hyphen, no-break hyphen, en dash, minus
+        assert names_work_item(f"<p>prEN 18229{sign}1 Logging</p>", "prEN 18229-1"), ascii(sign)
+        assert not names_work_item(f"<p>prEN 18229{sign}10 Logging</p>", "prEN 18229-1"), ascii(sign)
 
 
 def test_names_work_item_needs_the_whole_reference():

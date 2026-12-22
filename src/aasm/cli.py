@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from datetime import date
 from pathlib import Path
+
+import requests
 
 from aasm import __version__
 from aasm.curated import check_tables
@@ -57,7 +60,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "fetch-eurostat":
         from aasm.eurostat import fetch, fetch_from_file
 
-        lineage = fetch_from_file(args.out, args.from_file) if args.from_file else fetch(args.out)
+        try:
+            lineage = fetch_from_file(args.out, args.from_file) if args.from_file else fetch(args.out)
+        except json.JSONDecodeError as exc:
+            print(f"fetch-eurostat: the response is not JSON: {exc}", file=sys.stderr)
+            return 1
+        except (requests.RequestException, ValueError) as exc:
+            print(f"fetch-eurostat: {exc}", file=sys.stderr)
+            return 1
         print(f"{lineage['rows']} rows, sha256 {lineage['sha256'][:12]}")
         return 0
     if args.cmd == "derive":

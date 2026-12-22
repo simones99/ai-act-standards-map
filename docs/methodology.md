@@ -45,6 +45,13 @@ The JTC 21 work programme shows a status, not a stage code. The status is record
 
 Work item pages carry a checksum (`cs=`) in their URL. Without it the site answers 200 with an error page, so `watch-standards` treats a page that does not name its work item as failed.
 
+If CEN changes the checksums, the old URLs show that error page and the weekly issue lists every work item as not readable. To get the new ones:
+
+1. Open the [CEN technical bodies](https://standards.cencenelec.eu/ords/f?p=CEN:6), then CEN/CLC/JTC 21, then "Work programme". Each reference in the table links to the page of its work item. A published standard is no longer there: look for it under "Published Standards", beside "Work programme".
+2. Copy the whole link, `cs=` included, into `source_url` in `data/curated/standards.csv`. The project number after `FSP_PROJECT` must stay the same: it says that the page is about the same work item.
+3. If the link of the work programme has changed too, update `WORK_PROGRAMME_URL` in `src/aasm/programme.py`.
+4. Run `aasm check` and `aasm watch-standards --no-issues`: no page must fail.
+
 ### Renumbering of November 2026
 
 Between 2026-11-10 and 2026-11-16 CEN renumbered eight work items into one series, prEN 18229 "AI system requirements", Parts 1 to 8. The projects are the same: each keeps its Work Item Number and its page URL. Only the reference and the title changed.
@@ -64,9 +71,13 @@ The references prEN 18229-1, -2 and -3 now name other work items than before: a 
 
 ## Weekly watch
 
-`watch-standards` fetches the public page behind each work item, strips scripts, styles and tags, normalises whitespace and hashes the visible text. A different hash opens a GitHub issue; a person reads the page and updates `standards.csv`. The script never edits curated data. `standards_history.csv` records each stage change with the date it was observed. When pages fail, the one issue it opens keeps two cases apart. A page that could not be read (network error, HTTP error, another host, or an error page that names no reference) is listed with the reason: check its URL. A page that was read but names another reference is listed with the references found on it: the work item may have been renumbered, and `wi_ref` is what needs checking.
+`watch-standards` fetches the public page behind each work item, strips scripts, styles and tags, normalises whitespace and hyphens (CEN swaps "–" and "-" in titles) and hashes the visible text. A different hash opens a GitHub issue; a person reads the page and updates `standards.csv`. The script never edits curated data. `standards_history.csv` records each stage change with the date it was observed. When pages fail, the one issue it opens keeps two cases apart. A page that could not be read (network error, HTTP error, another host, or an error page that names no reference) is listed with the reason: check its URL. A page that was read but names another reference is listed with the references found on it: the work item may have been renumbered, and `wi_ref` is what needs checking.
 
 The page of a work item not yet published shows its status and no date: the date of the current stage and the forecasted voting date are only on the JTC 21 work programme. So `watch-standards` reads the work programme too, finds the row of each work item by the project number in its URL (which a renumbering does not change) and compares status, current stage date and forecasted voting date with what it read the week before, kept in `data/watch_programme.json`. The first time it reads a row it compares it with `standards.csv` instead. A difference opens one issue for that work item, with the values before and now; the next run compares with the new values, so a change is reported once. A work item at stage 60 or later is not expected on the work programme. One that is not published and is not there, or a work programme that cannot be read, makes the run fail and is listed in the failure issue. The URL of the work programme is in `src/aasm/programme.py`, with the path to find it again if its checksum changes.
+
+## Adoption data
+
+`fetch-eurostat` refuses a response that lacks one of the countries or sectors listed in `src/aasm/eurostat.py`, and leaves the last good `adoption.csv` in place. When Eurostat cannot be reached or its response is refused, the weekly run goes on with the last good file and the `eurostat-status` job fails, so the failure is visible. With `--from-file` nothing is downloaded: `lineage.json` has `source_file`, its `url` is null and `retrieved_at` is when the file was read.
 
 ## Limits
 
