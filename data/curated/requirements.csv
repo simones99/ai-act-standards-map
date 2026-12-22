@@ -1,5 +1,5 @@
 req_id,article,paragraph,title,summary,source_url
-R08,8,,Compliance with the requirements,High-risk AI systems shall comply with the requirements of Section 2 taking account of intended purpose and the state of the art.,https://eur-lex.europa.eu/eli/reg/2024/1689/oj
+R08,8,,Compliance with the requirements,"High-risk AI systems shall comply with the requirements of Section 2, taking account of intended purpose and the state of the art.",https://eur-lex.europa.eu/eli/reg/2024/1689/oj
 R09,9,,Risk management system,A continuous iterative risk management system shall be established and maintained throughout the lifecycle of the system.,https://eur-lex.europa.eu/eli/reg/2024/1689/oj
 R10,10,,Data and data governance,"Training, validation and testing data sets shall meet quality criteria and be subject to data governance practices.",https://eur-lex.europa.eu/eli/reg/2024/1689/oj
 R11,11,,Technical documentation,Technical documentation shall be drawn up before placing on the market and kept up to date.,https://eur-lex.europa.eu/eli/reg/2024/1689/oj

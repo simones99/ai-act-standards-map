@@ -37,11 +37,11 @@ def quality_note(tables: dict[str, Rows], lineage: dict | None, coverage: list[d
     coverage_line = "- Coverage not computed: run `aasm derive`, then `aasm report`."
     if coverage:
         coverage_line = (
-            f"- {covered} of {len(req)} requirements are covered by at least one work item linked by a "
-            f"public source at {today.isoformat()}; {with_judged} of {len(req)} counting the links that "
-            "rest on this project's judgement.")
+            "- Requirements covered by at least one work item linked by a public source at "
+            f"{coverage[0]['as_of']}: {covered} of {len(req)}; counting the links that rest on this "
+            f"project's judgement: {with_judged} of {len(req)}.")
     curated = [row for rows in tables.values() for row in rows]
-    with_source = [row for row in curated if row["source_url"].startswith("https://")]
+    with_source = [row for row in curated if (row["source_url"] or "").startswith("https://")]
     lines = [
         f"# Quality note ({today.isoformat()})",
         "",
@@ -56,8 +56,8 @@ def quality_note(tables: dict[str, Rows], lineage: dict | None, coverage: list[d
         "## Accuracy",
         f"- Work-item rows whose link to a deliverable is a judgement: {judged} of {len(std)}; "
         f"rows with other caveats: {noted - judged}. Each note says which.",
-        f"- {len(with_source)} of {len(curated)} curated rows have a public `source_url`; "
-        "no standard text is reproduced. The project describes, it does not interpret.",
+        f"- Curated rows with an https `source_url`: {len(with_source)} of {len(curated)}. "
+        "No standard text is reproduced. The project describes, it does not interpret.",
         "",
         "## Timeliness",
         f"- Latest `retrieved_at` on work items: {latest}; rows older than {STALE_DAYS} days: {stale}.",
